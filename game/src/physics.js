@@ -1,7 +1,7 @@
 // physics.js — Mesin fisika verlet Pasar Ambyar, ditulis dari nol.
-// Dunia berisi butir (partikel) dan pengikat (stick). Tiap langkah:
+// Dunia berisi butir (partikel) dan pengikat (stick). Setiap langkah:
 // gerakkan butir (verlet + gravitasi + angin + gempa), lalu rilekskan
-// pengikat dan selesaikan tumbukan beberapa kali sampai stabil.
+// pengikat dan selesaikan tumbukan berulang kali sampai stabil.
 // Satuan: piksel; 40 piksel = 1 meter.
 
 export const PX_PER_METER = 40; // skala dunia -> meter (untuk skor)
@@ -10,7 +10,7 @@ export const GRAVITY = 1500; // px/detik^2: buah jatuh terasa berat ("duk")
 // Satu butir dunia. px/py = posisi langkah sebelumnya (untuk verlet).
 // invMass 0 = dipatok (tidak bergerak). radius > 0 = lingkaran (buah/tong).
 export function makePoint(x, y, opts = {}) {
-  const p = {
+  const point = {
     x, y, px: x, py: y,
     invMass: opts.pinned ? 0 : (opts.invMass ?? 1),
     radius: opts.radius ?? 0,
@@ -20,7 +20,7 @@ export function makePoint(x, y, opts = {}) {
     friction: opts.friction ?? 0.2,
     sleeping: false,
   };
-  return p;
+  return point;
 }
 
 // Satu pengikat antara dua butir. breakAt 0 = tak terpatahkan;
@@ -54,8 +54,15 @@ export function createWorld(width, height, groundY) {
   };
 }
 
-export function addPoint(world, p) { world.points.push(p); return p; }
-export function addStick(world, s) { world.sticks.push(s); return s; }
+export function addPoint(world, point) {
+  world.points.push(point);
+  return point;
+}
+
+export function addStick(world, link) {
+  world.sticks.push(link);
+  return link;
+}
 
 // Guncang tanah selama `seconds` detik, kekuatan 0..1.
 export function triggerQuake(world, strength = 1, seconds = 1.4) {
@@ -75,15 +82,15 @@ function advancePoints(world, dt) {
   const sideways = world.quake > 0
     ? Math.sin(world.quakePhase * 34) * world.quake * 2600
     : 0;
-  for (const p of world.points) {
-    if (p.invMass === 0) continue;
-    const vx = (p.x - p.px) * 0.995;
-    const vy = (p.y - p.py) * 0.995;
-    p.px = p.x;
-    p.py = p.y;
-    const ax = world.wind * p.invMass * 0.35 + sideways * p.invMass;
-    p.x += vx + ax * dt * dt;
-    p.y += vy + GRAVITY * dt * dt;
+  for (const point of world.points) {
+    if (point.invMass === 0) continue;
+    const vx = (point.x - point.px) * 0.995;
+    const vy = (point.y - point.py) * 0.995;
+    point.px = point.x;
+    point.py = point.y;
+    const ax = world.wind * point.invMass * 0.35 + sideways * point.invMass;
+    point.x += vx + ax * dt * dt;
+    point.y += vy + GRAVITY * dt * dt;
   }
 }
 
@@ -193,23 +200,23 @@ function restOnBeams(world) {
 
 // Lantai, dinding, dan langit-langit. Mendarat keras di tanah = 'thud'.
 function clampToBounds(world) {
-  for (const p of world.points) {
-    const r = p.radius;
-    if (p.y + r > world.groundY) {
-      const impact = Math.abs(p.y - p.py);
+  for (const point of world.points) {
+    const r = point.radius;
+    if (point.y + r > world.groundY) {
+      const impact = Math.abs(point.y - point.py);
       if (impact > 6 && r > 0) {
         world.impacts.push({
-          x: p.x, y: world.groundY,
+          x: point.x, y: world.groundY,
           power: Math.min(1, impact / 22), kind: 'thud',
         });
       }
-      p.y = world.groundY - r;
+      point.y = world.groundY - r;
       // gesekan tanah: redam gerak horizontal
-      p.px = p.x - (p.x - p.px) * (1 - p.friction);
+      point.px = point.x - (point.x - point.px) * (1 - point.friction);
     }
-    if (p.x - r < 0) p.x = r;
-    if (p.x + r > world.width) p.x = world.width - r;
-    if (p.y - r < -400) p.y = -400 + r;
+    if (point.x - r < 0) point.x = r;
+    if (point.x + r > world.width) point.x = world.width - r;
+    if (point.y - r < -400) point.y = -400 + r;
   }
 }
 
@@ -227,9 +234,9 @@ export function stepWorld(world, dt) {
   }
   world.impacts.length = 0;
   const h = dt / 2;
-  for (let s = 0; s < 2; s++) {
+  for (let sub = 0; sub < 2; sub++) {
     advancePoints(world, h);
-    for (let i = 0; i < 5; i++) {
+    for (let iter = 0; iter < 5; iter++) {
       relaxLinks(world);
       separateBodies(world);
       restOnBeams(world);
@@ -237,24 +244,24 @@ export function stepWorld(world, dt) {
     }
   }
   // Pengikat patah dikeluarkan dari daftar aktif (render tak lagi menggambarnya).
-  if (world.sticks.some((s) => s.broken)) {
-    world.sticks = world.sticks.filter((s) => !s.broken);
+  if (world.sticks.some((link) => link.broken)) {
+    world.sticks = world.sticks.filter((link) => !link.broken);
   }
 }
 
 // Hapus semua butir & pengikat milik satu bagian (alat Hapus).
 export function removePoints(world, points) {
   const set = new Set(points);
-  world.points = world.points.filter((p) => !set.has(p));
-  world.sticks = world.sticks.filter((s) => !set.has(s.a) && !set.has(s.b));
+  world.points = world.points.filter((point) => !set.has(point));
+  world.sticks = world.sticks.filter((link) => !set.has(link.a) && !set.has(link.b));
 }
 
 // y terkecil (paling tinggi) dari butir yang bisa bergerak.
 export function highestPointY(world) {
   let best = Infinity;
-  for (const p of world.points) {
-    if (p.invMass === 0) continue;
-    if (p.y < best) best = p.y;
+  for (const point of world.points) {
+    if (point.invMass === 0) continue;
+    if (point.y < best) best = point.y;
   }
   return best;
 }

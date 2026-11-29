@@ -93,22 +93,26 @@ export function buildUI(root, callbacks) {
 }
 
 function refreshMeters(state) {
-  const h = document.getElementById('height');
-  if (h) h.textContent = `${state.score.toFixed(1).replace('.', ',')} m`;
-  const p = document.getElementById('parts');
-  if (p) p.textContent = String(state.builtParts);
-  const s = document.getElementById('stable');
-  if (s) {
-    s.textContent = state.standing ? `Kokoh ${Math.floor(state.stableTime)} dtk` : '—';
-    s.classList.toggle('ok', state.standing);
+  const heightEl = document.getElementById('height');
+  if (heightEl) {
+    heightEl.textContent = `${state.score.toFixed(1).replace('.', ',')} m`;
+  }
+  const partsEl = document.getElementById('parts');
+  if (partsEl) partsEl.textContent = String(state.builtParts);
+  const stableEl = document.getElementById('stable');
+  if (stableEl) {
+    stableEl.textContent = state.standing
+      ? `Kokoh ${Math.floor(state.stableTime)} dtk`
+      : '—';
+    stableEl.classList.toggle('ok', state.standing);
   }
 }
 
 function refreshChallengeList(state) {
   const list = document.getElementById('challenge-list');
   if (!list) return;
-  list.innerHTML = state.challenges.map((c) =>
-    `<li class="${c.done ? 'done' : ''}">${c.done ? '✅' : '⬜'} ${c.text}</li>`).join('');
+  list.innerHTML = state.challenges.map((challenge) =>
+    `<li class="${challenge.done ? 'done' : ''}">${challenge.done ? '✅' : '⬜'} ${challenge.text}</li>`).join('');
 }
 
 function refreshBanner(state) {

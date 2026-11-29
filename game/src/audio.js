@@ -2,22 +2,22 @@
 // "Duk" buah jatuh, "krek" bambu patah, "pling" gamelan kecil saat
 // tantangan selesai. Diam total kalau pengguna menekan M (bisukan).
 
-let ctx = null;
+let audioCtx = null;
 let muted = false;
 
 export function ensureAudio() {
-  if (!ctx) {
+  if (!audioCtx) {
     try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     } catch {
-      ctx = null;
+      audioCtx = null;
     }
   }
-  if (ctx && ctx.state === 'suspended') ctx.resume();
-  return ctx;
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
 }
 
-export function setMuted(m) { muted = m; }
+export function setMuted(flag) { muted = flag; }
 export function isMuted() { return muted; }
 
 // Satu nada osilator dengan slide frekuensi + peluruhan gain.
@@ -86,6 +86,6 @@ export function playWind() { noiseBurst(0.9, 0.12, 1200); }
 
 // Pling gamelan kecil: 5 nada naik.
 export function playWin() {
-  const notes = [523, 659, 784, 1047, 1319];
-  notes.forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.14), i * 90));
+  const scale = [523, 659, 784, 1047, 1319];
+  scale.forEach((freq, i) => setTimeout(() => blip(freq, 0.35, 'sine', 0.14), i * 90));
 }

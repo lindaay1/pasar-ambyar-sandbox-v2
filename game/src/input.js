@@ -1,6 +1,6 @@
-// input.js — Mouse + keyboard untuk membangun.
-// Bambu (seret garis), peti/buah/tong (klik spawn), tali (seret),
-// pindah (seret bagian), hapus (klik bagian). Keyboard 1-9 ganti alat,
+// input.js — Kendali mouse + keyboard untuk membangun.
+// Bambu (seret garis), peti/buah/tong (klik untuk spawn), tali (seret),
+// pindah (seret bagian), hapus (klik bagian). Tombol 1-9 ganti alat,
 // G gempa, A angin, C bersihkan, M bisu, H bantuan.
 
 import { makeBeam, makeCrate, makeFruit, makeBarrel, makeRope, partAt, partPoints } from './parts.js';
@@ -45,11 +45,10 @@ export function createInput(canvas, world, state, hooks) {
     else if (tool === 'durian' || tool === 'manggis' || tool === 'rambutan') {
       part = makeFruit(world, x, y, tool);
     }
-    if (part) {
-      state.builtParts++;
-      playPlace();
-      hooks.onSpawn?.(part);
-    }
+    if (!part) return;
+    state.builtParts++;
+    playPlace();
+    hooks.onSpawn?.(part);
   }
 
   function beginDrag(p) {
@@ -83,23 +82,23 @@ export function createInput(canvas, world, state, hooks) {
     input.mouse.x = p.x;
     input.mouse.y = p.y;
     if (input.tool === 'erase') input.eraseHover = partAt(world, p.x, p.y, 40);
-    const g = input.grabbed;
-    if (!g) return;
+    const grabbed = input.grabbed;
+    if (!grabbed) return;
     // Seret: tarik butir yang dipegang ke arah kursor (pegas kuat),
     // dan bawa serta butir lain dari bagian yang sama (geser utuh).
-    const dx = p.x - g.x;
-    const dy = p.y - g.y;
-    g.px = g.x - dx * 0.35;
-    g.py = g.y - dy * 0.35;
-    g.x += dx * 0.35;
-    g.y += dy * 0.35;
+    const dx = p.x - grabbed.x;
+    const dy = p.y - grabbed.y;
+    grabbed.px = grabbed.x - dx * 0.35;
+    grabbed.py = grabbed.y - dy * 0.35;
+    grabbed.x += dx * 0.35;
+    grabbed.y += dy * 0.35;
     if (input.grabbedPart) {
-      for (const q of input.grabbedPart) {
-        if (q === g) continue;
-        q.x += dx * 0.12;
-        q.y += dy * 0.12;
-        q.px += dx * 0.12;
-        q.py += dy * 0.12;
+      for (const other of input.grabbedPart) {
+        if (other === grabbed) continue;
+        other.x += dx * 0.12;
+        other.y += dy * 0.12;
+        other.px += dx * 0.12;
+        other.py += dy * 0.12;
       }
     }
   }

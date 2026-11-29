@@ -13,13 +13,13 @@ function nid() { return nextId++; }
 // (bambu/peti/tali — bukan buah/tong) untuk dilas ke sana.
 export function weldPoint(world, x, y, tol = 12) {
   let best = null;
-  let bestD = tol;
-  for (const p of world.points) {
-    if (p.tag !== 'beam' && p.tag !== 'crate' && p.tag !== 'rope') continue;
-    const d = Math.hypot(p.x - x, p.y - y);
-    if (d < bestD) {
-      bestD = d;
-      best = p;
+  let bestDist = tol;
+  for (const point of world.points) {
+    if (point.tag !== 'beam' && point.tag !== 'crate' && point.tag !== 'rope') continue;
+    const d = Math.hypot(point.x - x, point.y - y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = point;
     }
   }
   return best;
@@ -46,19 +46,19 @@ export function makeBeam(world, x1, y1, x2, y2) {
 // Peti: 4 butir + 4 sisi + 2 diagonal, kaku seperti kotak betulan.
 // (Trapesium tanpa diagonal melipat — diagonal membuatnya kaku.)
 export function makeCrate(world, cx, cy, size = 56) {
-  const h = size / 2;
+  const half = size / 2;
   const id = nid();
-  const pts = [
-    addPoint(world, makePoint(cx - h, cy - h, { tag: 'crate', color: '#b98a4a', id })),
-    addPoint(world, makePoint(cx + h, cy - h, { tag: 'crate', color: '#b98a4a', id })),
-    addPoint(world, makePoint(cx + h, cy + h, { tag: 'crate', color: '#b98a4a', id })),
-    addPoint(world, makePoint(cx - h, cy + h, { tag: 'crate', color: '#b98a4a', id })),
+  const corners = [
+    addPoint(world, makePoint(cx - half, cy - half, { tag: 'crate', color: '#b98a4a', id })),
+    addPoint(world, makePoint(cx + half, cy - half, { tag: 'crate', color: '#b98a4a', id })),
+    addPoint(world, makePoint(cx + half, cy + half, { tag: 'crate', color: '#b98a4a', id })),
+    addPoint(world, makePoint(cx - half, cy + half, { tag: 'crate', color: '#b98a4a', id })),
   ];
   const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]];
   for (const [i, j] of edges) {
-    addStick(world, makeStick(pts[i], pts[j], { kind: 'wood', width: 5, stiffness: 1 }));
+    addStick(world, makeStick(corners[i], corners[j], { kind: 'wood', width: 5, stiffness: 1 }));
   }
-  return { kind: 'crate', id, points: pts };
+  return { kind: 'crate', id, points: corners };
 }
 
 // Buah: satu lingkaran yang jatuh bebas. Durian besar & berat,
@@ -71,23 +71,23 @@ const FRUIT_DEFS = {
 
 export function makeFruit(world, cx, cy, type) {
   const id = nid();
-  const d = FRUIT_DEFS[type] ?? FRUIT_DEFS.manggis;
-  const p = addPoint(world, makePoint(cx, cy, {
-    tag: 'fruit', radius: d.radius, invMass: d.invMass,
-    color: d.color, friction: d.friction, id,
+  const def = FRUIT_DEFS[type] ?? FRUIT_DEFS.manggis;
+  const point = addPoint(world, makePoint(cx, cy, {
+    tag: 'fruit', radius: def.radius, invMass: def.invMass,
+    color: def.color, friction: def.friction, id,
   }));
-  p.fruit = type;
-  return { kind: 'fruit', fruit: type, id, points: [p] };
+  point.fruit = type;
+  return { kind: 'fruit', fruit: type, id, points: [point] };
 }
 
 // Tong: lingkaran besar & berat — pemberat yang bagus untuk fondasi.
 export function makeBarrel(world, cx, cy) {
   const id = nid();
-  const p = addPoint(world, makePoint(cx, cy, {
+  const point = addPoint(world, makePoint(cx, cy, {
     tag: 'barrel', radius: 30, invMass: 0.4,
     color: '#7a5a34', friction: 0.6, id,
   }));
-  return { kind: 'barrel', id, points: [p] };
+  return { kind: 'barrel', id, points: [point] };
 }
 
 // Tali: rantai butir kecil. Ujung awal dipatok di titik klik; ujung akhir
@@ -121,12 +121,19 @@ export function makeCart(world, cx, groundY) {
   const id = nid();
   const wheelR = 20;
   const y = groundY - wheelR;
-  const w1 = addPoint(world, makePoint(cx - 42, y, { tag: 'barrel', radius: wheelR, invMass: 0.9, color: '#4a3220', friction: 0.4, id }));
-  const w2 = addPoint(world, makePoint(cx + 42, y, { tag: 'barrel', radius: wheelR, invMass: 0.9, color: '#4a3220', friction: 0.4, id }));
-  const b1 = addPoint(world, makePoint(cx - 58, y - 46, { tag: 'crate', color: '#b98a4a', id }));
-  const b2 = addPoint(world, makePoint(cx + 58, y - 46, { tag: 'crate', color: '#b98a4a', id }));
-  const b3 = addPoint(world, makePoint(cx + 58, y - 6, { tag: 'crate', color: '#b98a4a', id }));
-  const b4 = addPoint(world, makePoint(cx - 58, y - 6, { tag: 'crate', color: '#b98a4a', id }));
+  const wheel = (x) => addPoint(world, makePoint(x, y, {
+    tag: 'barrel', radius: wheelR, invMass: 0.9,
+    color: '#4a3220', friction: 0.4, id,
+  }));
+  const corner = (x, dy) => addPoint(world, makePoint(x, y + dy, {
+    tag: 'crate', color: '#b98a4a', id,
+  }));
+  const w1 = wheel(cx - 42);
+  const w2 = wheel(cx + 42);
+  const b1 = corner(cx - 58, -46);
+  const b2 = corner(cx + 58, -46);
+  const b3 = corner(cx + 58, -6);
+  const b4 = corner(cx - 58, -6);
   const links = [
     [w1, b4], [w2, b3],
     [b1, b2], [b2, b3], [b3, b4], [b4, b1],
@@ -141,12 +148,12 @@ export function makeCart(world, cx, groundY) {
 // Bagian yang butirnya paling dekat dengan (x, y) — untuk alat Pindah/Hapus.
 export function partAt(world, x, y, maxDist = 34) {
   let best = null;
-  let bestD = maxDist;
-  for (const p of world.points) {
-    const d = Math.hypot(p.x - x, p.y - y) - (p.radius || 0);
-    if (d < bestD) {
-      bestD = d;
-      best = p;
+  let bestDist = maxDist;
+  for (const point of world.points) {
+    const d = Math.hypot(point.x - x, point.y - y) - (point.radius || 0);
+    if (d < bestDist) {
+      bestDist = d;
+      best = point;
     }
   }
   return best;
@@ -155,5 +162,5 @@ export function partAt(world, x, y, maxDist = 34) {
 // Semua butir yang satu id dengan butir `p` (satu bagian utuh).
 export function partPoints(world, p) {
   if (!p) return [];
-  return world.points.filter((q) => q.id === p.id);
+  return world.points.filter((other) => other.id === p.id);
 }

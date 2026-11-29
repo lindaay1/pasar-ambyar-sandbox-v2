@@ -49,8 +49,8 @@ function towerHeightM(state) {
 // Cari butir teratas (yang menentukan skor) untuk mengukur geraknya.
 function topmostPoint(world) {
   const top = highestPointY(world);
-  for (const p of world.points) {
-    if (p.invMass !== 0 && p.y === top) return p;
+  for (const point of world.points) {
+    if (point.invMass !== 0 && point.y === top) return point;
   }
   return null;
 }
@@ -94,50 +94,52 @@ function trackQuake(state, heightM) {
 }
 
 function trackChallenges(state) {
-  for (const c of state.challenges) {
-    if (!c.done && c.check(state)) {
-      c.done = true;
-      showMessage(state, `Tantangan selesai: ${c.text} ✓`);
-    }
+  for (const challenge of state.challenges) {
+    if (challenge.done) continue;
+    if (!challenge.check(state)) continue;
+    challenge.done = true;
+    showMessage(state, `Tantangan selesai: ${challenge.text} ✓`);
   }
 }
 
 function updateFx(state, dt) {
   const world = state.world;
   // Debu dari tumbukan keras.
-  for (const imp of world.impacts) {
-    if (imp.power < 0.35) continue;
-    const n = Math.round(imp.power * 6);
-    for (let i = 0; i < n; i++) {
+  for (const impact of world.impacts) {
+    if (impact.power < 0.35) continue;
+    const count = Math.round(impact.power * 6);
+    for (let i = 0; i < count; i++) {
       state.fx.dust.push({
-        x: imp.x + (Math.random() - 0.5) * 26,
-        y: imp.y - Math.random() * 6,
-        size: 3 + Math.random() * 5,
         life: 1,
+        size: 3 + Math.random() * 5,
+        x: impact.x + (Math.random() - 0.5) * 26,
+        y: impact.y - Math.random() * 6,
       });
     }
   }
-  for (const d of state.fx.dust) {
-    d.life -= dt * 1.6;
-    d.y -= dt * 12;
+  for (const mote of state.fx.dust) {
+    mote.life -= dt * 1.6;
+    mote.y -= dt * 12;
   }
-  state.fx.dust = state.fx.dust.filter((d) => d.life > 0);
+  state.fx.dust = state.fx.dust.filter((mote) => mote.life > 0);
 
   // Garis angin kalau sedang berangin.
   state.fx.windDir = world.windTime > 0 ? Math.sign(world.wind) : 0;
   if (state.fx.windDir !== 0) {
     if (state.fx.windLines.length < 14 && Math.random() < 0.4) {
       state.fx.windLines.push({
-        x: Math.random() * world.width,
         y: 60 + Math.random() * (world.groundY - 140),
+        x: Math.random() * world.width,
       });
     }
   } else {
     state.fx.windLines.length = 0;
   }
-  for (const w of state.fx.windLines) w.x += state.fx.windDir * 700 * dt;
+  for (const line of state.fx.windLines) {
+    line.x += state.fx.windDir * 700 * dt;
+  }
   state.fx.windLines = state.fx.windLines.filter(
-    (w) => w.x > -60 && w.x < world.width + 60);
+    (line) => line.x > -60 && line.x < world.width + 60);
 }
 
 export function updateState(state, dt) {

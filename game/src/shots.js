@@ -13,9 +13,11 @@ export function buildTower(world, braced = true) {
   const g = world.groundY;
   const cx = world.width / 2;
   const beam = (x1, y1, x2, y2) => makeBeam(world, x1, y1, x2, y2);
+  const crate = (dx, dy, size) => makeCrate(world, cx + dx, g + dy, size);
+  const fruit = (dx, dy, type) => makeFruit(world, cx + dx, g + dy, type);
   // Fondasi: dua peti + satu tong pemberat di tengah.
-  makeCrate(world, cx - 120, g - 28, 56);
-  makeCrate(world, cx + 120, g - 28, 56);
+  crate(-120, -28, 56);
+  crate(120, -28, 56);
   makeBarrel(world, cx, g - 30);
   // Lantai 1: balok mendatar + tiang miring + balok atas; silang (X)
   // supaya trapesium tidak melipat saat diguncang.
@@ -41,10 +43,10 @@ export function buildTower(world, braced = true) {
   makeRope(world, cx - 148, g - 56, cx - 36, g - 285);
   // Buah: durian terjepit di antara dua bambu puncak, manggis &
   // rambutan bertengger di balok datar lantai 2, peti di samping.
-  makeFruit(world, cx, g - 325, 'durian');
-  makeFruit(world, cx - 20, g - 200, 'manggis');
-  makeFruit(world, cx + 40, g - 200, 'rambutan');
-  makeCrate(world, cx - 195, g - 200, 48);
+  fruit(0, -325, 'durian');
+  fruit(-20, -200, 'manggis');
+  fruit(40, -200, 'rambutan');
+  crate(-195, -200, 48);
 }
 
 // Gerobak penuh buah + tali gantungan — kendaraan pasar.
@@ -80,18 +82,20 @@ export function buildResult(world) {
   const g = world.groundY;
   const cx = world.width / 2;
   const beam = (x1, y1, x2, y2) => makeBeam(world, x1, y1, x2, y2);
+  const crate = (dx, dy, size) => makeCrate(world, cx + dx, g + dy, size);
+  const fruit = (dx, dy, type) => makeFruit(world, cx + dx, g + dy, type);
   // Tingkat ekstra: segitiga kecil di atas puncak + silang ke lantai 2.
   beam(cx, g - 370, cx - 18, g - 445);
   beam(cx, g - 370, cx + 18, g - 445);
   beam(cx - 18, g - 445, cx + 18, g - 445);
   beam(cx - 36, g - 285, cx + 18, g - 445);
   beam(cx + 36, g - 285, cx - 18, g - 445);
-  makeFruit(world, cx, g - 470, 'manggis');
+  fruit(0, -470, 'manggis');
   // Buah & peti di tanah kiri-kanan sebagai "hasil panen".
-  makeFruit(world, cx - 260, g - 30, 'durian');
-  makeFruit(world, cx + 260, g - 30, 'manggis');
-  makeCrate(world, cx - 290, g - 28, 56);
-  makeCrate(world, cx + 290, g - 28, 56);
+  fruit(-260, -30, 'durian');
+  fruit(260, -30, 'manggis');
+  crate(-290, -28, 56);
+  crate(290, -28, 56);
 }
 
 // Pilih adegan dari ?shot= di URL (screenshot & tombol Contoh).

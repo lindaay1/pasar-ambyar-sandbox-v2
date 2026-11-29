@@ -1,6 +1,6 @@
-// main.js — Titik masuk Pasar Ambyar.
+// main.js — Pintu masuk Pasar Ambyar.
 // Loop: langkah fisika (timestep tetap) → skor/tantangan → gambar.
-// Plus: pratinjau seretan, deteksi buah jatuh dari ketinggian, tombol
+// Juga: pratinjau seretan, deteksi buah jatuh dari ketinggian, tombol
 // aksi, dan adegan ?shot= untuk screenshot (builder yang sama dengan
 // tombol "Contoh" di dalam game).
 
@@ -10,7 +10,7 @@ import { createInput } from './input.js';
 import { buildUI, refreshUI } from './ui.js';
 import { drawScene } from './render.js';
 import { sceneForShot, buildTower } from './shots.js';
-import { ensureAudio, playImpact, playQuake, playWind, playWin, setMuted, isMuted } from './audio.js';
+import { ensureAudio, playImpact, playQuake, playWind, playWin, isMuted, setMuted } from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -49,7 +49,7 @@ function clearWorld() {
   state.fruitsDropped = 0;
   state.quakesSurvived = 0;
   state.collapsed = false;
-  for (const c of state.challenges) c.done = false;
+  for (const challenge of state.challenges) challenge.done = false;
   challengesDone = 0;
   showMessage(state, 'Pasar dibersihkan — bangun lagi dari nol!');
 }
@@ -87,13 +87,17 @@ const input = createInput(canvas, world, state, {
 // --- Adegan ?shot= (screenshot; memakai builder yang sama dengan "Contoh") ---
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
+// Hitungan bagian untuk HUD (sesuai builder di shots.js).
+function partsForShot(name) {
+  const counts = { tower: 21, cart: 9, collapse: 23, result: 31 };
+  return counts[name] ?? 14;
+}
+
 if (shot) {
   document.getElementById('help').classList.add('hidden');
   const build = sceneForShot(shot);
   build(world);
-  // Hitungan bagian untuk HUD (sesuai builder di shots.js).
-  const partCounts = { tower: 21, cart: 9, collapse: 23, result: 31 };
-  state.builtParts += partCounts[shot] ?? 14;
+  state.builtParts += partsForShot(shot);
   if (shot === 'result') {
     // Beri waktu fisika menata menara, lalu umumkan hasilnya.
     setTimeout(() => {
@@ -117,20 +121,20 @@ window.addEventListener('resize', resize);
 // setelah jatuh > 3 m, hitung satu.
 const fruitFallStart = new Map(); // id butir -> y tertinggi saat jatuh
 function trackFruits() {
-  for (const p of world.points) {
-    if (p.tag !== 'fruit') continue;
-    const prev = fruitFallStart.get(p.id);
+  for (const point of world.points) {
+    if (point.tag !== 'fruit') continue;
+    const prev = fruitFallStart.get(point.id);
     if (prev === undefined) {
-      fruitFallStart.set(p.id, p.y);
+      fruitFallStart.set(point.id, point.y);
       continue;
     }
-    if (p.y < prev) fruitFallStart.set(p.id, p.y);
-    const landed = p.y + p.radius >= world.groundY - 1;
+    if (point.y < prev) fruitFallStart.set(point.id, point.y);
+    const landed = point.y + point.radius >= world.groundY - 1;
     const fellFar = prev < world.groundY - 3 * PX_PER_METER;
     if (!landed || !fellFar) continue;
     if (world.groundY - prev > 3 * PX_PER_METER) {
       state.fruitsDropped++;
-      fruitFallStart.set(p.id, p.y);
+      fruitFallStart.set(point.id, point.y);
     }
   }
 }
@@ -153,12 +157,12 @@ function frame(now) {
   updateState(state, dt);
 
   // Bunyi tumbukan dari fisika.
-  for (const imp of world.impacts) playImpact(imp.power, imp.kind);
+  for (const impact of world.impacts) playImpact(impact.power, impact.kind);
 
   // Pling gamelan saat tantangan baru selesai.
-  const done = state.challenges.filter((c) => c.done).length;
-  if (done > challengesDone) {
-    challengesDone = done;
+  const finished = state.challenges.filter((c) => c.done).length;
+  if (finished > challengesDone) {
+    challengesDone = finished;
     playWin();
   }
 
@@ -188,8 +192,12 @@ function drawDragPreview(ctx) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(a.x, a.y, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+  ctx.fill();
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   ctx.fillStyle = '#3d2c17';
   ctx.font = 'bold 15px system-ui, sans-serif';
