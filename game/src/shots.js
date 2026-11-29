@@ -3,7 +3,7 @@
 // saat mengambil screenshot. Semua adegan dibangun lewat pabrik bagian
 // yang sama dengan yang dipakai pemain — bukan gambar tempelan.
 
-import { makeBeam, makeCrate, makeFruit, makeBarrel, makeRope, makeCart } from './parts.js';
+import { makeBeam, makeCrate, makeFruit, makeBarrel, makeBalloon, makeRope, makeCart } from './parts.js';
 import { triggerQuake, triggerWind } from './physics.js';
 
 // Menara pasar: fondasi peti + rangka bambu segitiga + buah di puncak.
@@ -47,6 +47,8 @@ export function buildTower(world, braced = true) {
   fruit(-20, -200, 'manggis');
   fruit(40, -200, 'rambutan');
   crate(-195, -200, 48);
+  // Balon merah terikat di peti samping — melayang di atas pasar.
+  makeBalloon(world, cx - 195, g - 260);
 }
 
 // Gerobak penuh buah + tali gantungan — kendaraan pasar.
@@ -64,6 +66,9 @@ export function buildCartScene(world) {
   makeCrate(world, cx + 260, g - 28, 56);
   fruit(180, -85, 'durian');
   fruit(260, -85, 'manggis');
+  // Balon terikat di tong berat di kanan — melayang di atas tong, tidak
+  // menggulingkan gerobak (balon yang terikat di gerobak menumbangkannya).
+  makeBalloon(world, cx + 180, g - 130);
 }
 
 // Menara yang sama tapi dibangun CEROBOH (tanpa silang) + dibebani durian
@@ -99,6 +104,9 @@ export function buildResult(world) {
   fruit(260, -30, 'manggis');
   crate(-290, -28, 56);
   crate(290, -28, 56);
+  // Balon terikat di peti kanan + balon terikat di peti kiri.
+  makeBalloon(world, cx + 290, g - 140);
+  makeBalloon(world, cx - 290, g - 140);
 }
 
 // Pilih adegan dari ?shot= di URL (screenshot & tombol Contoh).

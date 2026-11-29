@@ -16,10 +16,11 @@ const HELP_HTML = [
   '    <li><b>📦 Peti (2) / 🛢️ Tong (6):</b> klik untuk letakkan, jadi fondasi &amp; pemberat.</li>',
   '    <li><b>Durian (3) / Manggis (4) / Rambutan (5):</b> klik untuk jatuhkan buah ke menara.</li>',
   '    <li><b>🪢 Tali (7):</b> seret dari titik gantung untuk mengikat.</li>',
+  '    <li><b>🎈 Balon (0):</b> klik untuk lepaskan balon — talinya mengikat bagian terdekat &amp; mengangkat beban ringan!</li>',
   '    <li><b>✋ Pindah (8):</b> seret bagian untuk menggeser. <b>🧹 Hapus (9):</b> klik bagian.</li>',
   '    <li><b>G:</b> gempa &nbsp; <b>A:</b> angin &nbsp; <b>C:</b> bersihkan &nbsp; <b>M:</b> bisu</li>',
   '  </ul>',
-  '  <p class="help-tip">Tips: segitiga bambu paling kuat. Durian berat — jangan taruh di puncak kalau belum kokoh!</p>',
+  '  <p class="help-tip">Tips: segitiga bambu paling kuat. Durian berat — jangan taruh di puncak kalau belum kokoh! Balon bisa mengangkat manggis &amp; rambutan, tapi tidak kuat mengangkat peti.</p>',
   '  <button id="help-close">Mulai Membangun →</button>',
   '</div>',
 ].join('\n');

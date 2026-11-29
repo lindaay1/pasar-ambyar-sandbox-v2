@@ -6,7 +6,7 @@
 // tombol "Contoh" di dalam game).
 
 import { createWorld, stepWorld, triggerQuake, triggerWind, PX_PER_METER } from './physics.js';
-import { createState, updateState, showMessage } from './state.js';
+import { createState, updateState, showMessage, spawnConfetti } from './state.js';
 import { createInput } from './input.js';
 import { buildUI, refreshUI } from './ui.js';
 import { drawScene } from './render.js';
@@ -50,6 +50,10 @@ function clearWorld() {
   state.fruitsDropped = 0;
   state.quakesSurvived = 0;
   state.collapsed = false;
+  state.balloonHeight = 0;
+  state.fx.dust.length = 0;
+  state.fx.confetti.length = 0;
+  state.fx.bursts.length = 0;
   for (const challenge of state.challenges) challenge.done = false;
   challengesDone = 0;
   showMessage(state, 'Pasar dibersihkan — bangun lagi dari nol!');
@@ -88,13 +92,13 @@ const input = createInput(canvas, world, state, {
 // --- Adegan ?shot= (screenshot; memakai builder yang sama dengan "Contoh") ---
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
-// Hitungan bagian untuk HUD (sesuai builder di shots.js).
+// Hitungan bagian untuk HUD (sesuai builder di shots.js, termasuk balon).
 function partsForShot(name) {
   const counts = {
-    tower: 21,
-    cart: 9,
+    tower: 22,
+    cart: 10,
     collapse: 23,
-    result: 31,
+    result: 33,
   };
   return counts[name] ?? 14;
 }
@@ -109,6 +113,7 @@ if (shot) {
     setTimeout(() => {
       const h = state.score.toFixed(1).replace('.', ',');
       showMessage(state, `Menara ${h} m berdiri kokoh! 🎉`, 4);
+      spawnConfetti(state.fx, LOGICAL_W / 2, 190, 44);
     }, 1200);
   }
 }
@@ -165,11 +170,12 @@ function frame(now) {
   // Bunyi tumbukan dari fisika.
   for (const impact of world.impacts) playImpact(impact.power, impact.kind);
 
-  // Pling gamelan saat tantangan baru selesai.
+  // Pling gamelan + confetti saat tantangan baru selesai.
   const finished = state.challenges.filter((c) => c.done).length;
   if (finished > challengesDone) {
     challengesDone = finished;
     playWin();
+    spawnConfetti(state.fx, LOGICAL_W / 2, 170, 36);
   }
 
   // Gambar (dengan goyangan layar saat gempa).

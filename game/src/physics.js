@@ -91,7 +91,10 @@ function advancePoints(world, dt) {
     point.py = point.y;
     const ax = world.wind * point.invMass * 0.35 + sideways * point.invMass;
     point.x += vx + ax * dt * dt;
-    point.y += vy + GRAVITY * dt * dt;
+    // Balon: daya angkat ke atas (lebih kuat dari gravitasi) — bisa
+    // mengangkat beban ringan (manggis/rambutan), tapi bukan peti berat.
+    const lift = point.tag === 'balloon' ? -GRAVITY * 1.9 : 0;
+    point.y += vy + (GRAVITY + lift) * dt * dt;
   }
 }
 
@@ -264,11 +267,14 @@ export function removePoints(world, points) {
   world.sticks = world.sticks.filter((link) => !set.has(link.a) && !set.has(link.b));
 }
 
-// y terkecil (paling tinggi) dari butir yang bisa bergerak.
+// y terkecil (paling tinggi) dari butir yang bisa bergerak — balon
+// TIDAK dihitung (balon terbang bukan menara; kalau dihitung, skor
+// menara menggelembung hanya karena balon naik).
 export function highestPointY(world) {
   let best = Infinity;
   for (const point of world.points) {
     if (point.invMass === 0) continue;
+    if (point.tag === 'balloon') continue;
     if (point.y < best) best = point.y;
   }
   return best;

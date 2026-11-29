@@ -1,9 +1,9 @@
 // input.js — Kendali mouse + keyboard untuk membangun.
-// Bambu (seret garis), peti/buah/tong (klik untuk spawn), tali (seret),
-// pindah (seret bagian), hapus (klik bagian). Tombol 1-9 ganti alat,
+// Bambu (seret garis), peti/buah/tong/balon (klik untuk spawn), tali (seret),
+// pindah (seret bagian), hapus (klik bagian). Tombol 0-9 ganti alat,
 // G gempa, A angin, C bersihkan, M bisu, H bantuan.
 
-import { makeBeam, makeCrate, makeFruit, makeBarrel, makeRope, partAt, partPoints } from './parts.js';
+import { makeBeam, makeCrate, makeFruit, makeBarrel, makeBalloon, makeRope, partAt, partPoints } from './parts.js';
 import { removePoints, triggerQuake, triggerWind } from './physics.js';
 import { playPlace, playPickup, playQuake, playWind } from './audio.js';
 
@@ -26,6 +26,8 @@ export const TOOLS = [
     hint: 'Seret bagian untuk memindah' },
   { id: 'erase', key: '9', label: '🧹 Hapus',
     hint: 'Klik bagian untuk menghapus' },
+  { id: 'balloon', key: '0', label: '🎈 Balon',
+    hint: 'Klik untuk lepaskan balon — mengangkat beban ringan!' },
 ];
 
 export function createInput(canvas, world, state, hooks) {
@@ -53,6 +55,8 @@ export function createInput(canvas, world, state, hooks) {
     else if (tool === 'barrel') part = makeBarrel(world, x, y);
     else if (tool === 'durian' || tool === 'manggis' || tool === 'rambutan') {
       part = makeFruit(world, x, y, tool);
+    } else if (tool === 'balloon') {
+      part = makeBalloon(world, x, y);
     }
     if (!part) return;
     state.builtParts++;

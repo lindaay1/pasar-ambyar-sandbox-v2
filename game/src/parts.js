@@ -96,6 +96,38 @@ export function makeBarrel(world, cx, cy) {
   return { kind: 'barrel', id, points: [point] };
 }
 
+// Balon: lingkaran ringan yang mengapung ke atas, diikat tali ke bagian
+// terdekat di bawahnya (atau menggantung bebas kalau tidak ada). Tali
+// menyalurkan daya angkat — balon bisa mengangkat buah ringan, menarik
+// gerobak, atau sekadar bergoyang di atas menara.
+export function makeBalloon(world, cx, cy) {
+  const id = nid();
+  const envelope = addPoint(world, makePoint(cx, cy, {
+    tag: 'balloon', radius: 22, invMass: 1.8,
+    color: '#e8446c', friction: 0.1, id,
+  }));
+  // Kaitkan ujung tali ke butir struktur di bawah balon (jarak 80 px).
+  // Kalau tidak ada, coba kaitkan ke tong berat di bawahnya (tong tidak
+  // bisa dilas bambu, tapi cukup berat untuk menahan balon di tempat).
+  let anchor = weldPoint(world, cx, cy + 52, 80);
+  if (!anchor) {
+    let bestDist = 80;
+    for (const point of world.points) {
+      if (point.tag !== 'barrel') continue;
+      const d = Math.hypot(point.x - cx, point.y - (cy + 52));
+      if (d < bestDist) {
+        bestDist = d;
+        anchor = point;
+      }
+    }
+  }
+  const knot = anchor ?? addPoint(world, makePoint(cx, cy + 52, {
+    tag: 'rope', color: '#d8c49a', id, invMass: 1.2,
+  }));
+  addStick(world, makeStick(envelope, knot, { kind: 'rope', width: 2, stiffness: 0.9 }));
+  return { kind: 'balloon', id, points: [envelope, knot] };
+}
+
 // Tali: rantai butir kecil. Ujung awal dipatok di titik klik; ujung akhir
 // dilas ke bagian terdekat kalau ada (buat ayunan / gantungan).
 export function makeRope(world, x1, y1, x2, y2) {
