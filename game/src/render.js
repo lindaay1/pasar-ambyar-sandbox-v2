@@ -3,6 +3,7 @@
 // bagian dengan tekstur prosedural: bambu beruas, peti berplank, durian
 // berduri, manggis bermahkota, rambutan berambut, tong berjeruji.
 // Juga debu tumbukan & garis angin.
+// Semua digambar tiap frame dari state dunia — tanpa aset luar.
 
 export function drawScene(ctx, world, view, fx) {
   const { w, h, groundY, shakeX } = view;
@@ -39,7 +40,11 @@ function drawSky(ctx, w, groundY) {
   // Burung jauh (coretan sayap).
   ctx.strokeStyle = 'rgba(90,60,40,0.55)';
   ctx.lineWidth = 2;
-  const birds = [[w * 0.2, 90, 10], [w * 0.3, 70, 8], [w * 0.62, 120, 9]];
+  const birds = [
+    [w * 0.2, 90, 10],
+    [w * 0.3, 70, 8],
+    [w * 0.62, 120, 9],
+  ];
   for (const [bx, by, s] of birds) {
     ctx.beginPath();
     ctx.moveTo(bx - s, by);
@@ -127,7 +132,8 @@ function drawBamboo(ctx, a, b, width) {
   ctx.strokeStyle = '#5d8a35';
   ctx.lineWidth = 2;
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI / 2;
-  for (const t of [1 / 3, 2 / 3]) {
+  const jointFractions = [1 / 3, 2 / 3];
+  for (const t of jointFractions) {
     const nx = a.x + (b.x - a.x) * t;
     const ny = a.y + (b.y - a.y) * t;
     ctx.beginPath();
@@ -166,8 +172,11 @@ function drawCrates(ctx, world) {
     const cx = group.reduce((sum, point) => sum + point.x, 0) / group.length;
     const cy = group.reduce((sum, point) => sum + point.y, 0) / group.length;
     // Urutkan sudut berlawanan jarum jam dari pusat.
-    const corners = [...group].sort((a, b) =>
-      Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+    const corners = [...group].sort((a, b) => {
+      const angleA = Math.atan2(a.y - cy, a.x - cx);
+      const angleB = Math.atan2(b.y - cy, b.x - cx);
+      return angleA - angleB;
+    });
     const outline = () => {
       ctx.beginPath();
       ctx.moveTo(corners[0].x, corners[0].y);
@@ -185,7 +194,8 @@ function drawCrates(ctx, world) {
     const tilt = Math.atan2(corners[1].y - corners[0].y, corners[1].x - corners[0].x);
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
-    for (const yy of [-14, 0, 14]) {
+    const plankOffsets = [-14, 0, 14];
+    for (const yy of plankOffsets) {
       ctx.beginPath();
       ctx.moveTo(-40, yy);
       ctx.lineTo(40, yy);
@@ -304,7 +314,8 @@ function drawBarrel(ctx, part) {
   // Jeruji besi melingkar.
   ctx.strokeStyle = '#4a3a24';
   ctx.lineWidth = 3;
-  for (const rr of [0.82, 0.55, 0.2]) {
+  const hoopRadii = [0.82, 0.55, 0.2];
+  for (const rr of hoopRadii) {
     ctx.beginPath();
     ctx.arc(part.x, part.y, r * rr, 0, Math.PI * 2);
     ctx.stroke();

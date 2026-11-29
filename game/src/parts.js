@@ -2,6 +2,7 @@
 // Tiap bagian = kumpulan butir verlet + pengikat. Bentuk & warna digambar
 // dari sini: bambu beruas, peti kayu, durian berduri, manggis ungu,
 // rambutan merah, tong, tali, dan gerobak dorong.
+// Tiap bagian punya id sendiri supaya alat Pindah/Hapus utuh.
 
 import { makePoint, makeStick, addPoint, addStick } from './physics.js';
 
@@ -15,7 +16,8 @@ export function weldPoint(world, x, y, tol = 12) {
   let best = null;
   let bestDist = tol;
   for (const point of world.points) {
-    if (point.tag !== 'beam' && point.tag !== 'crate' && point.tag !== 'rope') continue;
+    const structuralTags = ['beam', 'crate', 'rope'];
+    if (!structuralTags.includes(point.tag)) continue;
     const d = Math.hypot(point.x - x, point.y - y);
     if (d < bestDist) {
       bestDist = d;
@@ -54,7 +56,11 @@ export function makeCrate(world, cx, cy, size = 56) {
     addPoint(world, makePoint(cx + half, cy + half, { tag: 'crate', color: '#b98a4a', id })),
     addPoint(world, makePoint(cx - half, cy + half, { tag: 'crate', color: '#b98a4a', id })),
   ];
-  const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]];
+  const edges = [
+    [0, 1], [1, 2],
+    [2, 3], [3, 0],
+    [0, 2], [1, 3],
+  ];
   for (const [i, j] of edges) {
     addStick(world, makeStick(corners[i], corners[j], { kind: 'wood', width: 5, stiffness: 1 }));
   }

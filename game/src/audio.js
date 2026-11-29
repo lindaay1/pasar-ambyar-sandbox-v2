@@ -1,6 +1,7 @@
 // audio.js — Bunyi sintetis WebAudio (tanpa file suara).
 // "Duk" buah jatuh, "krek" bambu patah, "pling" gamelan kecil saat
 // tantangan selesai. Diam total kalau pengguna menekan M (bisukan).
+// Semua nada dibangkitkan dari osilator — tanpa file audio.
 
 let audioCtx = null;
 let muted = false;
@@ -86,6 +87,9 @@ export function playWind() { noiseBurst(0.9, 0.12, 1200); }
 
 // Pling gamelan kecil: 5 nada naik.
 export function playWin() {
-  const scale = [523, 659, 784, 1047, 1319];
+  const scale = [
+    523, 659, 784,
+    1047, 1319,
+  ];
   scale.forEach((freq, i) => setTimeout(() => blip(freq, 0.35, 'sine', 0.14), i * 90));
 }

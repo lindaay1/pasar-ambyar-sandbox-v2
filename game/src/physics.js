@@ -3,6 +3,7 @@
 // gerakkan butir (verlet + gravitasi + angin + gempa), lalu rilekskan
 // pengikat dan selesaikan tumbukan berulang kali sampai stabil.
 // Satuan: piksel; 40 piksel = 1 meter.
+// Butir dipatok (invMass 0) jadi jangkar yang tak bergeser.
 
 export const PX_PER_METER = 40; // skala dunia -> meter (untuk skor)
 export const GRAVITY = 1500; // px/detik^2: buah jatuh terasa berat ("duk")
@@ -132,10 +133,14 @@ function separateBodies(world) {
   const pts = world.points;
   for (let i = 0; i < pts.length; i++) {
     const first = pts[i];
-    const r1 = first.radius > 0 ? first.radius : 4;
+    const r1 = first.radius > 0
+      ? first.radius
+      : 4;
     for (let j = i + 1; j < pts.length; j++) {
       const second = pts[j];
-      const r2 = second.radius > 0 ? second.radius : 4;
+      const r2 = second.radius > 0
+        ? second.radius
+        : 4;
       const dx = second.x - first.x;
       const dy = second.y - first.y;
       const min = r1 + r2;
@@ -164,9 +169,12 @@ function restOnBeams(world) {
     if (ball.radius <= 0) continue;
     for (const link of world.sticks) {
       if (link.broken) continue;
-      const ax = link.a.x, ay = link.a.y;
-      const bx = link.b.x, by = link.b.y;
-      const dx = bx - ax, dy = by - ay;
+      const ax = link.a.x;
+      const ay = link.a.y;
+      const bx = link.b.x;
+      const by = link.b.y;
+      const dx = bx - ax;
+      const dy = by - ay;
       const len2 = dx * dx + dy * dy;
       if (len2 === 0) continue;
       let t = ((ball.x - ax) * dx + (ball.y - ay) * dy) / len2;
