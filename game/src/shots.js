@@ -53,16 +53,17 @@ export function buildTower(world, braced = true) {
 export function buildCartScene(world) {
   const g = world.groundY;
   const cx = world.width / 2;
+  const fruit = (dx, dy, type) => makeFruit(world, cx + dx, g + dy, type);
   const cart = makeCart(world, cx - 60, g);
   void cart;
-  makeFruit(world, cx - 100, g - 110, 'durian');
-  makeFruit(world, cx - 40, g - 115, 'manggis');
-  makeFruit(world, cx - 70, g - 150, 'rambutan');
-  makeFruit(world, cx - 10, g - 105, 'manggis');
+  fruit(-100, -110, 'durian');
+  fruit(-40, -115, 'manggis');
+  fruit(-70, -150, 'rambutan');
+  fruit(-10, -105, 'manggis');
   makeBarrel(world, cx + 180, g - 30);
   makeCrate(world, cx + 260, g - 28, 56);
-  makeFruit(world, cx + 180, g - 85, 'durian');
-  makeFruit(world, cx + 260, g - 85, 'manggis');
+  fruit(180, -85, 'durian');
+  fruit(260, -85, 'manggis');
 }
 
 // Menara yang sama tapi dibangun CEROBOH (tanpa silang) + dibebani durian
@@ -70,8 +71,10 @@ export function buildCartScene(world) {
 export function buildCollapse(world) {
   buildTower(world, false);
   // Beban ekstra di puncak supaya runtuhnya dramatis.
-  makeFruit(world, world.width / 2 + 30, world.groundY - 400, 'durian');
-  makeFruit(world, world.width / 2 - 60, world.groundY - 390, 'durian');
+  const cx = world.width / 2;
+  const g = world.groundY;
+  makeFruit(world, cx + 30, g - 400, 'durian');
+  makeFruit(world, cx - 60, g - 390, 'durian');
   setTimeout(() => triggerQuake(world, 1, 1.8), 300);
   setTimeout(() => triggerWind(world, 1, 900, 1.8), 700);
 }

@@ -23,11 +23,11 @@ if (existsSync(join(here, 'screenshots'))) {
 // Batas dossier mengikuti gate (lihat RULES.txt): teks 160 KiB, maks 4
 // screenshot @ 256 KiB, game/ maks 993 entri & 48 MiB, path maks 1000 byte.
 const DOSSIER_LIMITS = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
   game_max_bytes: 50331648,
+  game_max_files: 993,
   game_path_max_bytes: 1000,
+  screenshots: { max: 4, max_bytes: 262144 },
+  text_max_bytes: 163840,
 };
 
 try {

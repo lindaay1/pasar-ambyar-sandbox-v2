@@ -8,15 +8,24 @@ import { removePoints, triggerQuake, triggerWind } from './physics.js';
 import { playPlace, playPickup, playQuake, playWind } from './audio.js';
 
 export const TOOLS = [
-  { id: 'beam', key: '1', label: '🎋 Bambu', hint: 'Seret untuk pasang bambu' },
-  { id: 'crate', key: '2', label: '📦 Peti', hint: 'Klik untuk letakkan peti' },
-  { id: 'durian', key: '3', label: 'Durian', hint: 'Klik untuk jatuhkan durian' },
-  { id: 'manggis', key: '4', label: 'Manggis', hint: 'Klik untuk jatuhkan manggis' },
-  { id: 'rambutan', key: '5', label: 'Rambutan', hint: 'Klik untuk jatuhkan rambutan' },
-  { id: 'barrel', key: '6', label: '🛢️ Tong', hint: 'Klik untuk letakkan tong' },
-  { id: 'rope', key: '7', label: '🪢 Tali', hint: 'Seret dari titik gantung' },
-  { id: 'move', key: '8', label: '✋ Pindah', hint: 'Seret bagian untuk memindah' },
-  { id: 'erase', key: '9', label: '🧹 Hapus', hint: 'Klik bagian untuk menghapus' },
+  { id: 'beam', key: '1', label: '🎋 Bambu',
+    hint: 'Seret untuk pasang bambu' },
+  { id: 'crate', key: '2', label: '📦 Peti',
+    hint: 'Klik untuk letakkan peti' },
+  { id: 'durian', key: '3', label: 'Durian',
+    hint: 'Klik untuk jatuhkan durian' },
+  { id: 'manggis', key: '4', label: 'Manggis',
+    hint: 'Klik untuk jatuhkan manggis' },
+  { id: 'rambutan', key: '5', label: 'Rambutan',
+    hint: 'Klik untuk jatuhkan rambutan' },
+  { id: 'barrel', key: '6', label: '🛢️ Tong',
+    hint: 'Klik untuk letakkan tong' },
+  { id: 'rope', key: '7', label: '🪢 Tali',
+    hint: 'Seret dari titik gantung' },
+  { id: 'move', key: '8', label: '✋ Pindah',
+    hint: 'Seret bagian untuk memindah' },
+  { id: 'erase', key: '9', label: '🧹 Hapus',
+    hint: 'Klik bagian untuk menghapus' },
 ];
 
 export function createInput(canvas, world, state, hooks) {

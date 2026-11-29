@@ -65,14 +65,14 @@ export function addStick(world, link) {
 }
 
 // Guncang tanah selama `seconds` detik, kekuatan 0..1.
-export function triggerQuake(world, strength = 1, seconds = 1.4) {
-  world.quake = Math.max(world.quake, strength);
+export function triggerQuake(world, force = 1, seconds = 1.4) {
+  world.quake = Math.max(world.quake, force);
   world.quakeTime = Math.max(world.quakeTime, seconds);
 }
 
 // Tiup semua butir ke arah `dir` (-1 kiri, +1 kanan).
-export function triggerWind(world, dir = 1, strength = 900, seconds = 2.2) {
-  world.wind = dir * strength;
+export function triggerWind(world, dir = 1, force = 900, seconds = 2.2) {
+  world.wind = dir * force;
   world.windTime = seconds;
 }
 

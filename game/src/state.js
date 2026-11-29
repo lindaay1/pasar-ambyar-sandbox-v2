@@ -7,11 +7,16 @@ import { PX_PER_METER, highestPointY } from './physics.js';
 
 export function createState(world) {
   const challenges = [
-    { id: 'tower3', text: 'Bangun menara 3 m', done: false, check: (s) => s.score >= 3 },
-    { id: 'tower5', text: 'Bangun menara 5 m', done: false, check: (s) => s.score >= 5 },
-    { id: 'quake', text: 'Tahan gempa 1x', done: false, check: (s) => s.quakesSurvived >= 1 },
-    { id: 'fruit5', text: 'Jatuhkan 5 buah dari menara', done: false, check: (s) => s.fruitsDropped >= 5 },
-    { id: 'stable', text: 'Menara berdiri kokoh 5 detik', done: false, check: (s) => s.stableTime >= 5 },
+    { id: 'tower3', text: 'Bangun menara 3 m', done: false,
+      check: (s) => s.score >= 3 },
+    { id: 'tower5', text: 'Bangun menara 5 m', done: false,
+      check: (s) => s.score >= 5 },
+    { id: 'quake', text: 'Tahan gempa 1x', done: false,
+      check: (s) => s.quakesSurvived >= 1 },
+    { id: 'fruit5', text: 'Jatuhkan 5 buah dari menara', done: false,
+      check: (s) => s.fruitsDropped >= 5 },
+    { id: 'stable', text: 'Menara berdiri kokoh 5 detik', done: false,
+      check: (s) => s.stableTime >= 5 },
   ];
   return {
     world,
