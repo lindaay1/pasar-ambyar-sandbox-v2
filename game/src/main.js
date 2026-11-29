@@ -1,0 +1,227 @@
+// main.js — Titik masuk Pasar Ambyar.
+// Loop: langkah fisika (timestep tetap) → skor/tantangan → gambar.
+// Plus: pratinjau seretan, deteksi buah jatuh dari ketinggian, tombol
+// aksi, dan adegan ?shot= untuk screenshot (builder yang sama dengan
+// tombol "Contoh" di dalam game).
+
+import { createWorld, stepWorld, triggerQuake, triggerWind, PX_PER_METER } from './physics.js';
+import { createState, updateState, showMessage } from './state.js';
+import { createInput } from './input.js';
+import { buildUI, refreshUI } from './ui.js';
+import { drawScene } from './render.js';
+import { sceneForShot, buildTower } from './shots.js';
+import { ensureAudio, playImpact, playQuake, playWind, playWin, setMuted, isMuted } from './audio.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const app = document.getElementById('app');
+
+const LOGICAL_W = 1280;
+const LOGICAL_H = 720;
+// Tanah di y=540: strip bawah (~180 px) untuk toolbar, supaya dasar
+// menara & buah tidak pernah tertutup tombol.
+const GROUND_Y = 540;
+
+const world = createWorld(LOGICAL_W, LOGICAL_H, GROUND_Y);
+const state = createState(world);
+
+let challengesDone = 0;
+
+function doQuake() {
+  ensureAudio();
+  triggerQuake(world, 1, 1.4);
+  playQuake();
+}
+
+function doWind() {
+  ensureAudio();
+  triggerWind(world, Math.random() < 0.5 ? -1 : 1, 900, 2.2);
+  playWind();
+}
+
+function clearWorld() {
+  world.points.length = 0;
+  world.sticks.length = 0;
+  state.builtParts = 0;
+  state.score = 0;
+  state.bestHeight = 0;
+  state.stableTime = 0;
+  state.fruitsDropped = 0;
+  state.quakesSurvived = 0;
+  state.collapsed = false;
+  for (const c of state.challenges) c.done = false;
+  challengesDone = 0;
+  showMessage(state, 'Pasar dibersihkan — bangun lagi dari nol!');
+}
+
+const ui = buildUI(app, {
+  onTool: (id) => { input.tool = id; ensureAudio(); },
+  onQuake: doQuake,
+  onWind: doWind,
+  onDemo: () => {
+    clearWorld();
+    buildTower(world);
+    state.builtParts += 21;
+    showMessage(state, 'Contoh menara pasar — lanjutkan atau rombak sesukamu!');
+  },
+  onClear: clearWorld,
+  onHelp: () => document.getElementById('help').classList.remove('hidden'),
+  onMute: () => {
+    setMuted(!isMuted());
+    const b = document.getElementById('btn-mute');
+    if (b) b.textContent = isMuted() ? '🔇' : '🔊';
+  },
+});
+
+const input = createInput(canvas, world, state, {
+  onSpawn: () => {},
+  onErase: () => {},
+  onTool: (id) => { input.tool = id; },
+  onQuake: doQuake,
+  onWind: doWind,
+  onClear: clearWorld,
+  onMute: () => {},
+  onHelp: () => document.getElementById('help').classList.remove('hidden'),
+});
+
+// --- Adegan ?shot= (screenshot; memakai builder yang sama dengan "Contoh") ---
+const params = new URLSearchParams(location.search);
+const shot = params.get('shot');
+if (shot) {
+  document.getElementById('help').classList.add('hidden');
+  const build = sceneForShot(shot);
+  build(world);
+  // Hitungan bagian untuk HUD (sesuai builder di shots.js).
+  const partCounts = { tower: 21, cart: 9, collapse: 23, result: 31 };
+  state.builtParts += partCounts[shot] ?? 14;
+  if (shot === 'result') {
+    // Beri waktu fisika menata menara, lalu umumkan hasilnya.
+    setTimeout(() => {
+      const h = state.score.toFixed(1).replace('.', ',');
+      showMessage(state, `Menara ${h} m berdiri kokoh! 🎉`, 4);
+    }, 1200);
+  }
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = LOGICAL_W * dpr;
+  canvas.height = LOGICAL_H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+// --- Buah jatuh dari ketinggian (tantangan "Jatuhkan 5 buah") ---
+const fruitFallStart = new Map(); // id butir -> y tertinggi saat jatuh
+function trackFruits() {
+  for (const p of world.points) {
+    if (p.tag !== 'fruit') continue;
+    const prev = fruitFallStart.get(p.id);
+    if (prev === undefined) {
+      fruitFallStart.set(p.id, p.y);
+      continue;
+    }
+    if (p.y < prev) fruitFallStart.set(p.id, p.y);
+    const landed = p.y + p.radius >= world.groundY - 1;
+    const fellFar = prev < world.groundY - 3 * PX_PER_METER;
+    if (landed && fellFar) {
+      const dropped = world.groundY - prev;
+      if (dropped > 3 * PX_PER_METER) {
+        state.fruitsDropped++;
+        fruitFallStart.set(p.id, p.y);
+      }
+    }
+  }
+}
+
+let last = performance.now();
+let acc = 0;
+const STEP = 1 / 60;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.1) dt = 0.1;
+  acc += dt;
+  while (acc >= STEP) {
+    stepWorld(world, STEP);
+    acc -= STEP;
+  }
+  trackFruits();
+  updateState(state, dt);
+
+  // Bunyi tumbukan dari fisika.
+  for (const imp of world.impacts) playImpact(imp.power, imp.kind);
+
+  // Pling gamelan saat tantangan baru selesai.
+  const done = state.challenges.filter((c) => c.done).length;
+  if (done > challengesDone) {
+    challengesDone = done;
+    playWin();
+  }
+
+  // Gambar (dengan goyangan layar saat gempa).
+  const shakeX = world.quakeTime > 0
+    ? Math.sin(world.quakePhase * 40) * world.quake * 7
+    : 0;
+  ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+  drawScene(ctx, world, { w: LOGICAL_W, h: LOGICAL_H, groundY: GROUND_Y, shakeX }, state.fx);
+  drawPreview(ctx);
+  refreshUI(ui, state, input);
+}
+
+// Pratinjau garis saat menyeret bambu/tali + sorot hapus/pindah.
+function drawPreview(ctx) {
+  const dragging = input.dragStart && input.mouse.down
+    && (input.tool === 'beam' || input.tool === 'rope');
+  if (dragging) {
+    const a = input.dragStart;
+    const b = input.mouse;
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = input.tool === 'beam' ? 'rgba(127,174,76,0.9)' : 'rgba(201,176,131,0.9)';
+    ctx.lineWidth = input.tool === 'beam' ? 6 : 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    ctx.fillStyle = '#3d2c17';
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.fillText(`${(len / PX_PER_METER).toFixed(1)} m`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2 - 8);
+    ctx.restore();
+  }
+  if (input.tool === 'erase' && input.eraseHover) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(212,61,42,0.9)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(input.eraseHover.x, input.eraseHover.y, 30, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (input.grabbed) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(input.grabbed.x, input.grabbed.y, 18, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+requestAnimationFrame(frame);
+
+// Pegangan debug untuk play-test (tidak memengaruhi permainan).
+window.__pasar = { world, state, input };
+
+// Status untuk screen reader & alat uji: tinggi menara saat ini.
+const statusEl = document.getElementById('status');
+setInterval(() => {
+  if (statusEl) {
+    statusEl.textContent = `Pasar Ambyar: menara ${state.score.toFixed(1)} meter, ${state.builtParts} bagian dipasang.`;
+  }
+}, 1000);
