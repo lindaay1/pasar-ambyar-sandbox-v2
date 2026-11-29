@@ -31,16 +31,15 @@ function beamEnd(world, x, y, id) {
 }
 
 // Satu ruas bambu: dua butir + pengikat yang bisa patah kalau melar 45%.
+// Ujungnya dilas ke butir struktur terdekat supaya menara menyatu.
 export function makeBeam(world, x1, y1, x2, y2) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  if (len < 12) return null;
+  if (Math.hypot(x2 - x1, y2 - y1) < 12) return null;
   const id = nid();
   const a = beamEnd(world, x1, y1, id);
   const b = beamEnd(world, x2, y2, id);
   if (a === b) return null;
-  addStick(world, makeStick(a, b, {
-    kind: 'bamboo', width: 6, breakAt: 1.45, stiffness: 1,
-  }));
+  const link = makeStick(a, b, { kind: 'bamboo', width: 6, breakAt: 1.45, stiffness: 1 });
+  addStick(world, link);
   return { kind: 'beam', id, points: [a, b] };
 }
 
@@ -94,23 +93,24 @@ export function makeBarrel(world, cx, cy) {
 // Tali: rantai butir kecil. Ujung awal dipatok di titik klik; ujung akhir
 // dilas ke bagian terdekat kalau ada (buat ayunan / gantungan).
 export function makeRope(world, x1, y1, x2, y2) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  if (len < 24) return null;
+  if (Math.hypot(x2 - x1, y2 - y1) < 24) return null;
   const id = nid();
-  const n = Math.max(3, Math.round(len / 16));
+  const n = Math.max(3, Math.round(Math.hypot(x2 - x1, y2 - y1) / 16));
   const pts = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const wx = x1 + (x2 - x1) * t;
     const wy = y1 + (y2 - y1) * t;
     const welded = (i === n) ? weldPoint(world, wx, wy) : null;
-    pts.push(welded ?? addPoint(world, makePoint(wx, wy, {
+    const bead = welded ?? addPoint(world, makePoint(wx, wy, {
       tag: 'rope', color: '#d8c49a', id,
       pinned: i === 0, invMass: 1.2,
-    })));
+    }));
+    pts.push(bead);
   }
   for (let i = 0; i < n; i++) {
-    addStick(world, makeStick(pts[i], pts[i + 1], { kind: 'rope', width: 2, stiffness: 0.9 }));
+    const link = makeStick(pts[i], pts[i + 1], { kind: 'rope', width: 2, stiffness: 0.9 });
+    addStick(world, link);
   }
   return { kind: 'rope', id, points: pts };
 }

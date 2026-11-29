@@ -5,36 +5,58 @@
 
 import { TOOLS } from './input.js';
 
-const HELP_HTML = `
-    <div class="help-card">
-      <h2>🎪 Cara Main — Pasar Ambyar</h2>
-      <p>Bangun menara setinggi mungkin dari bambu, peti, dan buah di pasar.
-      Menara yang tetap berdiri setelah <b>gempa</b> dan <b>angin</b> itulah juaranya.</p>
-      <ul>
-        <li><b>🎋 Bambu (1):</b> seret untuk pasang ruas bambu — sambung ujung ke ujung biar kuat.</li>
-        <li><b>📦 Peti (2) / 🛢️ Tong (6):</b> klik untuk letakkan, jadi fondasi &amp; pemberat.</li>
-        <li><b>Durian (3) / Manggis (4) / Rambutan (5):</b> klik untuk jatuhkan buah ke menara.</li>
-        <li><b>🪢 Tali (7):</b> seret dari titik gantung untuk mengikat.</li>
-        <li><b>✋ Pindah (8):</b> seret bagian untuk menggeser. <b>🧹 Hapus (9):</b> klik bagian.</li>
-        <li><b>G:</b> gempa &nbsp; <b>A:</b> angin &nbsp; <b>C:</b> bersihkan &nbsp; <b>M:</b> bisu</li>
-      </ul>
-      <p class="help-tip">Tips: segitiga bambu paling kuat. Durian berat — jangan taruh di puncak kalau belum kokoh!</p>
-      <button id="help-close">Mulai Membangun →</button>
-    </div>`;
+const HELP_HTML = [
+  '<div class="help-card">',
+  '  <h2>🎪 Cara Main — Pasar Ambyar</h2>',
+  '  <p>Bangun menara setinggi mungkin dari bambu, peti, dan buah di pasar.',
+  '  Menara yang tetap berdiri setelah <b>gempa</b> dan <b>angin</b> itulah juaranya.</p>',
+  '  <ul>',
+  '    <li><b>🎋 Bambu (1):</b> seret untuk pasang ruas bambu — sambung ujung ke ujung biar kuat.</li>',
+  '    <li><b>📦 Peti (2) / 🛢️ Tong (6):</b> klik untuk letakkan, jadi fondasi &amp; pemberat.</li>',
+  '    <li><b>Durian (3) / Manggis (4) / Rambutan (5):</b> klik untuk jatuhkan buah ke menara.</li>',
+  '    <li><b>🪢 Tali (7):</b> seret dari titik gantung untuk mengikat.</li>',
+  '    <li><b>✋ Pindah (8):</b> seret bagian untuk menggeser. <b>🧹 Hapus (9):</b> klik bagian.</li>',
+  '    <li><b>G:</b> gempa &nbsp; <b>A:</b> angin &nbsp; <b>C:</b> bersihkan &nbsp; <b>M:</b> bisu</li>',
+  '  </ul>',
+  '  <p class="help-tip">Tips: segitiga bambu paling kuat. Durian berat — jangan taruh di puncak kalau belum kokoh!</p>',
+  '  <button id="help-close">Mulai Membangun →</button>',
+  '</div>',
+].join('\n');
+
+function hudHTML() {
+  return [
+    '<div class="hud-left">',
+    '  <div class="title">🎪 PASAR AMBYAR</div>',
+    '  <div class="subtitle">Sandbox fisika pasar tradisional</div>',
+    '</div>',
+    '<div class="hud-right">',
+    '  <div class="meter"><span class="meter-label">Menara tertinggi</span><span id="height" class="meter-value">0,0 m</span></div>',
+    '  <div class="meter"><span class="meter-label">Bagian dipasang</span><span id="parts" class="meter-value">0</span></div>',
+    '  <div class="meter"><span class="meter-label">Stabil</span><span id="stable" class="meter-value">—</span></div>',
+    '</div>',
+  ].join('\n');
+}
+
+function toolbarHTML() {
+  const toolsHtml = TOOLS.map((t) =>
+    `<button class="tool" data-tool="${t.id}" title="${t.hint} (tombol ${t.key})">${t.label}<span class="key">${t.key}</span></button>`).join('');
+  return [
+    `<div class="tools">${toolsHtml}</div>`,
+    '<div class="actions">',
+    '  <button id="btn-quake" title="Guncang pasar! (G)">🌋 Gempa</button>',
+    '  <button id="btn-wind" title="Hembuskan angin (A)">💨 Angin</button>',
+    '  <button id="btn-demo" title="Bangun contoh menara pasar">🏗️ Contoh</button>',
+    '  <button id="btn-clear" title="Bersihkan semua (C)">🧹 Bersihkan</button>',
+    '  <button id="btn-help" title="Bantuan (H)">❓</button>',
+    '  <button id="btn-mute" title="Bisu (M)">🔊</button>',
+    '</div>',
+  ].join('\n');
+}
 
 export function buildUI(root, callbacks) {
   const hud = document.createElement('div');
   hud.id = 'hud';
-  hud.innerHTML = `
-    <div class="hud-left">
-      <div class="title">🎪 PASAR AMBYAR</div>
-      <div class="subtitle">Sandbox fisika pasar tradisional</div>
-    </div>
-    <div class="hud-right">
-      <div class="meter"><span class="meter-label">Menara tertinggi</span><span id="height" class="meter-value">0,0 m</span></div>
-      <div class="meter"><span class="meter-label">Bagian dipasang</span><span id="parts" class="meter-value">0</span></div>
-      <div class="meter"><span class="meter-label">Stabil</span><span id="stable" class="meter-value">—</span></div>
-    </div>`;
+  hud.innerHTML = hudHTML();
   root.appendChild(hud);
 
   const challenges = document.createElement('div');
@@ -53,18 +75,7 @@ export function buildUI(root, callbacks) {
 
   const toolbar = document.createElement('div');
   toolbar.id = 'toolbar';
-  const toolsHtml = TOOLS.map((t) =>
-    `<button class="tool" data-tool="${t.id}" title="${t.hint} (tombol ${t.key})">${t.label}<span class="key">${t.key}</span></button>`).join('');
-  toolbar.innerHTML = `
-    <div class="tools">${toolsHtml}</div>
-    <div class="actions">
-      <button id="btn-quake" title="Guncang pasar! (G)">🌋 Gempa</button>
-      <button id="btn-wind" title="Hembuskan angin (A)">💨 Angin</button>
-      <button id="btn-demo" title="Bangun contoh menara pasar">🏗️ Contoh</button>
-      <button id="btn-clear" title="Bersihkan semua (C)">🧹 Bersihkan</button>
-      <button id="btn-help" title="Bantuan (H)">❓</button>
-      <button id="btn-mute" title="Bisu (M)">🔊</button>
-    </div>`;
+  toolbar.innerHTML = toolbarHTML();
   root.appendChild(toolbar);
 
   toolbar.querySelectorAll('.tool').forEach((btn) => {
@@ -81,7 +92,7 @@ export function buildUI(root, callbacks) {
   return { hud, challenges, banner, help, toolbar };
 }
 
-export function refreshUI(ui, state, input) {
+function refreshMeters(state) {
   const h = document.getElementById('height');
   if (h) h.textContent = `${state.score.toFixed(1).replace('.', ',')} m`;
   const p = document.getElementById('parts');
@@ -91,20 +102,27 @@ export function refreshUI(ui, state, input) {
     s.textContent = state.standing ? `Kokoh ${Math.floor(state.stableTime)} dtk` : '—';
     s.classList.toggle('ok', state.standing);
   }
+}
+
+function refreshChallengeList(state) {
   const list = document.getElementById('challenge-list');
-  if (list) {
-    list.innerHTML = state.challenges.map((c) =>
-      `<li class="${c.done ? 'done' : ''}">${c.done ? '✅' : '⬜'} ${c.text}</li>`).join('');
-  }
+  if (!list) return;
+  list.innerHTML = state.challenges.map((c) =>
+    `<li class="${c.done ? 'done' : ''}">${c.done ? '✅' : '⬜'} ${c.text}</li>`).join('');
+}
+
+function refreshBanner(state) {
   const banner = document.getElementById('banner');
-  if (banner) {
-    if (state.messageTime > 0) {
-      banner.textContent = state.message;
-      banner.classList.add('show');
-    } else {
-      banner.classList.remove('show');
-    }
+  if (!banner) return;
+  if (state.messageTime > 0) {
+    banner.textContent = state.message;
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
   }
+}
+
+function refreshToolButtons(input) {
   // Tandai alat aktif + tampilkan hint-nya.
   document.querySelectorAll('.tool').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tool === input.tool);
@@ -112,4 +130,11 @@ export function refreshUI(ui, state, input) {
   const hint = TOOLS.find((t) => t.id === input.tool);
   const hintEl = document.getElementById('tool-hint');
   if (hintEl && hint) hintEl.textContent = hint.hint;
+}
+
+export function refreshUI(ui, state, input) {
+  refreshMeters(state);
+  refreshChallengeList(state);
+  refreshBanner(state);
+  refreshToolButtons(input);
 }

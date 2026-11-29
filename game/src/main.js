@@ -113,6 +113,8 @@ resize();
 window.addEventListener('resize', resize);
 
 // --- Buah jatuh dari ketinggian (tantangan "Jatuhkan 5 buah") ---
+// Simpan y tertinggi tiap buah saat jatuh; kalau mendarat di tanah
+// setelah jatuh > 3 m, hitung satu.
 const fruitFallStart = new Map(); // id butir -> y tertinggi saat jatuh
 function trackFruits() {
   for (const p of world.points) {
@@ -125,12 +127,10 @@ function trackFruits() {
     if (p.y < prev) fruitFallStart.set(p.id, p.y);
     const landed = p.y + p.radius >= world.groundY - 1;
     const fellFar = prev < world.groundY - 3 * PX_PER_METER;
-    if (landed && fellFar) {
-      const dropped = world.groundY - prev;
-      if (dropped > 3 * PX_PER_METER) {
-        state.fruitsDropped++;
-        fruitFallStart.set(p.id, p.y);
-      }
+    if (!landed || !fellFar) continue;
+    if (world.groundY - prev > 3 * PX_PER_METER) {
+      state.fruitsDropped++;
+      fruitFallStart.set(p.id, p.y);
     }
   }
 }
@@ -167,34 +167,38 @@ function frame(now) {
     ? Math.sin(world.quakePhase * 40) * world.quake * 7
     : 0;
   ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
-  drawScene(ctx, world, { w: LOGICAL_W, h: LOGICAL_H, groundY: GROUND_Y, shakeX }, state.fx);
+  const view = { w: LOGICAL_W, h: LOGICAL_H, groundY: GROUND_Y, shakeX };
+  drawScene(ctx, world, view, state.fx);
   drawPreview(ctx);
   refreshUI(ui, state, input);
 }
 
 // Pratinjau garis saat menyeret bambu/tali + sorot hapus/pindah.
-function drawPreview(ctx) {
-  const dragging = input.dragStart && input.mouse.down
-    && (input.tool === 'beam' || input.tool === 'rope');
-  if (dragging) {
-    const a = input.dragStart;
-    const b = input.mouse;
-    ctx.save();
-    ctx.setLineDash([8, 6]);
-    ctx.strokeStyle = input.tool === 'beam' ? 'rgba(127,174,76,0.9)' : 'rgba(201,176,131,0.9)';
-    ctx.lineWidth = input.tool === 'beam' ? 6 : 2;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    ctx.fillStyle = '#3d2c17';
-    ctx.font = 'bold 15px system-ui, sans-serif';
-    ctx.fillText(`${(len / PX_PER_METER).toFixed(1)} m`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2 - 8);
-    ctx.restore();
-  }
+function drawDragPreview(ctx) {
+  const a = input.dragStart;
+  const b = input.mouse;
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = input.tool === 'beam' ? 'rgba(127,174,76,0.9)' : 'rgba(201,176,131,0.9)';
+  ctx.lineWidth = input.tool === 'beam' ? 6 : 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath(); ctx.arc(a.x, a.y, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  ctx.fillStyle = '#3d2c17';
+  ctx.font = 'bold 15px system-ui, sans-serif';
+  const label = `${(len / PX_PER_METER).toFixed(1)} m`;
+  ctx.fillText(label, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2 - 8);
+  ctx.restore();
+}
+
+function drawHoverRings(ctx) {
   if (input.tool === 'erase' && input.eraseHover) {
     ctx.save();
     ctx.strokeStyle = 'rgba(212,61,42,0.9)';
@@ -208,9 +212,18 @@ function drawPreview(ctx) {
     ctx.save();
     ctx.strokeStyle = 'rgba(255,255,255,0.8)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(input.grabbed.x, input.grabbed.y, 18, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(input.grabbed.x, input.grabbed.y, 18, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
+}
+
+function drawPreview(ctx) {
+  const dragging = input.dragStart && input.mouse.down
+    && (input.tool === 'beam' || input.tool === 'rope');
+  if (dragging) drawDragPreview(ctx);
+  drawHoverRings(ctx);
 }
 
 requestAnimationFrame(frame);

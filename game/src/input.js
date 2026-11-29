@@ -52,26 +52,21 @@ export function createInput(canvas, world, state, hooks) {
     }
   }
 
-  canvas.addEventListener('pointerdown', (e) => {
-    const p = toWorld(e);
-    input.mouse.x = p.x;
-    input.mouse.y = p.y;
-    input.mouse.down = true;
-    try {
-      canvas.setPointerCapture(e.pointerId);
-    } catch {
-      // Abaikan: tanpa capture, pointerup tetap sampai ke canvas.
-    }
+  function beginDrag(p) {
     if (input.tool === 'beam' || input.tool === 'rope') {
       input.dragStart = p;
-    } else if (input.tool === 'move') {
+      return;
+    }
+    if (input.tool === 'move') {
       const hit = partAt(world, p.x, p.y, 40);
       if (hit) {
         input.grabbed = hit;
         input.grabbedPart = partPoints(world, hit);
         playPickup();
       }
-    } else if (input.tool === 'erase') {
+      return;
+    }
+    if (input.tool === 'erase') {
       const hit = partAt(world, p.x, p.y, 40);
       if (hit) {
         const pts = partPoints(world, hit);
@@ -79,37 +74,35 @@ export function createInput(canvas, world, state, hooks) {
         hooks.onErase?.(pts.length);
         playPlace();
       }
-    } else {
-      spawnAt(input.tool, p.x, p.y);
+      return;
     }
-  });
+    spawnAt(input.tool, p.x, p.y);
+  }
 
-  canvas.addEventListener('pointermove', (e) => {
-    const p = toWorld(e);
+  function movePointer(p) {
     input.mouse.x = p.x;
     input.mouse.y = p.y;
     if (input.tool === 'erase') input.eraseHover = partAt(world, p.x, p.y, 40);
-    if (input.grabbed) {
-      // Seret: tarik butir yang dipegang ke arah kursor (pegas kuat),
-      // dan bawa serta butir lain dari bagian yang sama (geser utuh).
-      const g = input.grabbed;
-      const dx = p.x - g.x;
-      const dy = p.y - g.y;
-      g.px = g.x - dx * 0.35;
-      g.py = g.y - dy * 0.35;
-      g.x += dx * 0.35;
-      g.y += dy * 0.35;
-      if (input.grabbedPart) {
-        for (const q of input.grabbedPart) {
-          if (q === g) continue;
-          q.x += dx * 0.12;
-          q.y += dy * 0.12;
-          q.px += dx * 0.12;
-          q.py += dy * 0.12;
-        }
+    const g = input.grabbed;
+    if (!g) return;
+    // Seret: tarik butir yang dipegang ke arah kursor (pegas kuat),
+    // dan bawa serta butir lain dari bagian yang sama (geser utuh).
+    const dx = p.x - g.x;
+    const dy = p.y - g.y;
+    g.px = g.x - dx * 0.35;
+    g.py = g.y - dy * 0.35;
+    g.x += dx * 0.35;
+    g.y += dy * 0.35;
+    if (input.grabbedPart) {
+      for (const q of input.grabbedPart) {
+        if (q === g) continue;
+        q.x += dx * 0.12;
+        q.y += dy * 0.12;
+        q.px += dx * 0.12;
+        q.py += dy * 0.12;
       }
     }
-  });
+  }
 
   function endDrag() {
     input.mouse.down = false;
@@ -129,6 +122,21 @@ export function createInput(canvas, world, state, hooks) {
     input.grabbed = null;
     input.grabbedPart = null;
   }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const p = toWorld(e);
+    input.mouse.x = p.x;
+    input.mouse.y = p.y;
+    input.mouse.down = true;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Abaikan: tanpa capture, pointerup tetap sampai ke canvas.
+    }
+    beginDrag(p);
+  });
+
+  canvas.addEventListener('pointermove', (e) => movePointer(toWorld(e)));
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
 

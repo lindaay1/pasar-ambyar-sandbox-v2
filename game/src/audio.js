@@ -25,17 +25,17 @@ function blip(freq, dur, type, gain, slideTo) {
   if (muted) return;
   const ac = ensureAudio();
   if (!ac) return;
-  const t = ac.currentTime;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t);
-  o.stop(t + dur + 0.02);
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const amp = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  amp.gain.setValueAtTime(gain, now);
+  amp.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(amp).connect(ac.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
 }
 
 // Desis noise yang dilembutkan lowpass (untuk duk/krek/gempa/angin).
@@ -43,7 +43,7 @@ function noiseBurst(dur, gain, lowpass) {
   if (muted) return;
   const ac = ensureAudio();
   if (!ac) return;
-  const t = ac.currentTime;
+  const now = ac.currentTime;
   const len = Math.max(1, Math.floor(ac.sampleRate * dur));
   const buf = ac.createBuffer(1, len, ac.sampleRate);
   const data = buf.getChannelData(0);
@@ -52,13 +52,13 @@ function noiseBurst(dur, gain, lowpass) {
   }
   const src = ac.createBufferSource();
   src.buffer = buf;
-  const f = ac.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = lowpass;
-  const g = ac.createGain();
-  g.gain.value = gain;
-  src.connect(f).connect(g).connect(ac.destination);
-  src.start(t);
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = lowpass;
+  const amp = ac.createGain();
+  amp.gain.value = gain;
+  src.connect(filter).connect(amp).connect(ac.destination);
+  src.start(now);
 }
 
 // Bunyi per peristiwa fisika (dipanggil main.js saat impacts muncul).

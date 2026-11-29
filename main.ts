@@ -10,14 +10,14 @@ import { join } from 'node:path';
 import { buildDossier, DossierError } from './vendor/makefun-game.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Bersihkan output lama supaya dua run berurutan menghasilkan byte yang sama.
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
+mkdirSync(outDir, { recursive: true });
+cpSync(join(here, 'game'), join(outDir, 'game'), { recursive: true });
+mkdirSync(join(outDir, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+  cpSync(join(here, 'screenshots'), join(outDir, 'screenshots'), { recursive: true });
 }
 
 // Batas dossier mengikuti gate (lihat RULES.txt): teks 160 KiB, maks 4
@@ -31,9 +31,9 @@ const DOSSIER_LIMITS = {
 };
 
 try {
-  const dossier = buildDossier(out, DOSSIER_LIMITS);
-  writeFileSync(join(out, 'dossier.json'), dossier);
-  console.log('Pasar Ambyar: dossier.json ditulis ke ' + out);
+  const dossier = buildDossier(outDir, DOSSIER_LIMITS);
+  writeFileSync(join(outDir, 'dossier.json'), dossier);
+  console.log('Pasar Ambyar: dossier.json ditulis ke ' + outDir);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error('main.ts: dossier ditolak: ' + err.message);

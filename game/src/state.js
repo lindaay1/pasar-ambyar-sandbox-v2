@@ -64,7 +64,9 @@ function trackHeightAndStability(state, dt, heightM) {
   const speed = tip
     ? Math.hypot(tip.x - tip.px, tip.y - tip.py) / Math.max(dt, 0.001)
     : 999;
-  if (heightM >= 2 && speed < 90) {
+  // Puncak diam (gerak < 90 px/detik) + tinggi >= 2 m = kokoh.
+  const steady = heightM >= 2 && speed < 90;
+  if (steady) {
     state.stableTime += dt;
     state.standing = true;
   } else {

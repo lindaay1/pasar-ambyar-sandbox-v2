@@ -47,6 +47,7 @@ function drawSky(ctx, w, groundY) {
 function drawStalls(ctx, w, groundY) {
   // Deretan tenda warung di kejauhan: atap garis + tiang + meja dagangan.
   const stallW = 190;
+  const segW = (stallW - 24) / 6;
   for (let i = 0; i * stallW < w + stallW; i++) {
     const x = i * stallW + 20;
     const y = groundY - 118;
@@ -55,7 +56,6 @@ function drawStalls(ctx, w, groundY) {
     ctx.fillRect(x + stallW - 40, y + 26, 7, 92);
     for (let s = 0; s < 6; s++) {
       ctx.fillStyle = s % 2 === 0 ? '#d43d2a' : '#fff6e8';
-      const segW = (stallW - 24) / 6;
       const sx = x + s * segW;
       ctx.beginPath();
       ctx.moveTo(sx, y + 26);
@@ -67,10 +67,16 @@ function drawStalls(ctx, w, groundY) {
     }
     ctx.fillStyle = '#a9804f';
     ctx.fillRect(x + 14, y + 78, stallW - 52, 40);
-    const goods = [['#c9a227', 40, 72, 9], ['#6b2d5b', 68, 74, 7], ['#d43d2a', 94, 73, 8]];
-    for (const [color, gx, gy, gr] of goods) {
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x + gx, y + gy, gr, 0, Math.PI * 2); ctx.fill();
+    const goods = [
+      { color: '#c9a227', dx: 40, dy: 72, r: 9 },
+      { color: '#6b2d5b', dx: 68, dy: 74, r: 7 },
+      { color: '#d43d2a', dx: 94, dy: 73, r: 8 },
+    ];
+    for (const g of goods) {
+      ctx.fillStyle = g.color;
+      ctx.beginPath();
+      ctx.arc(x + g.dx, y + g.dy, g.r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -131,23 +137,24 @@ function drawLinks(ctx, world) {
 }
 
 function drawCrates(ctx, world) {
-  const crates = new Map();
+  // Kelompokkan butir peti per id, gambar tiap peti sebagai kotak kayu.
+  const byId = new Map();
   for (const p of world.points) {
     if (p.tag !== 'crate') continue;
-    if (!crates.has(p.id)) crates.set(p.id, []);
-    crates.get(p.id).push(p);
+    if (!byId.has(p.id)) byId.set(p.id, []);
+    byId.get(p.id).push(p);
   }
-  for (const pts of crates.values()) {
-    if (pts.length < 4) continue;
-    const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-    const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  for (const nodes of byId.values()) {
+    if (nodes.length < 4) continue;
+    const cx = nodes.reduce((s, p) => s + p.x, 0) / nodes.length;
+    const cy = nodes.reduce((s, p) => s + p.y, 0) / nodes.length;
     // Urutkan sudut berlawanan jarum jam dari pusat.
-    const sorted = [...pts].sort((p, q) =>
+    const corners = [...nodes].sort((p, q) =>
       Math.atan2(p.y - cy, p.x - cx) - Math.atan2(q.y - cy, q.x - cx));
     const trace = () => {
       ctx.beginPath();
-      ctx.moveTo(sorted[0].x, sorted[0].y);
-      for (const p of sorted.slice(1)) ctx.lineTo(p.x, p.y);
+      ctx.moveTo(corners[0].x, corners[0].y);
+      for (const p of corners.slice(1)) ctx.lineTo(p.x, p.y);
       ctx.closePath();
     };
     trace();
@@ -158,11 +165,14 @@ function drawCrates(ctx, world) {
     ctx.clip();
     ctx.strokeStyle = 'rgba(120,80,35,0.55)';
     ctx.lineWidth = 1.5;
-    const ang = Math.atan2(sorted[1].y - sorted[0].y, sorted[1].x - sorted[0].x);
+    const tilt = Math.atan2(corners[1].y - corners[0].y, corners[1].x - corners[0].x);
     ctx.translate(cx, cy);
-    ctx.rotate(ang);
+    ctx.rotate(tilt);
     for (const yy of [-14, 0, 14]) {
-      ctx.beginPath(); ctx.moveTo(-40, yy); ctx.lineTo(40, yy); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-40, yy);
+      ctx.lineTo(40, yy);
+      ctx.stroke();
     }
     ctx.restore();
     trace();
@@ -171,8 +181,10 @@ function drawCrates(ctx, world) {
     ctx.stroke();
     // Paku di tiap sudut.
     ctx.fillStyle = '#5d4426';
-    for (const p of sorted) {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    for (const p of corners) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 }
@@ -185,56 +197,69 @@ function drawRoundParts(ctx, world) {
   }
 }
 
-function drawFruit(ctx, p) {
+function drawDurian(ctx, p) {
   const r = p.radius;
-  if (p.fruit === 'durian') {
-    // Duri segitiga mengelilingi badan, lalu badan kuning.
-    ctx.fillStyle = '#b8a13a';
-    ctx.beginPath();
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + p.x * 0.01;
-      const x1 = p.x + Math.cos(a) * r;
-      const y1 = p.y + Math.sin(a) * r;
-      const x2 = p.x + Math.cos(a + 0.26) * r;
-      const y2 = p.y + Math.sin(a + 0.26) * r;
-      const xm = p.x + Math.cos(a + 0.13) * (r + 8);
-      const ym = p.y + Math.sin(a + 0.13) * (r + 8);
-      ctx.moveTo(x1, y1); ctx.lineTo(xm, ym); ctx.lineTo(x2, y2);
-    }
-    ctx.fill();
-    ctx.fillStyle = '#c9a227';
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8f7a1e';
-    ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.3, r * 0.4, 0, Math.PI * 2); ctx.fill();
-  } else if (p.fruit === 'manggis') {
-    ctx.fillStyle = '#6b2d5b';
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8a3f74';
-    ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.35, r * 0.45, 0, Math.PI * 2); ctx.fill();
-    // Mahkota hijau khas manggis di atas buah.
-    ctx.fillStyle = '#4e7a35';
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
-      ctx.moveTo(p.x, p.y - r * 0.4);
-      ctx.lineTo(p.x + Math.cos(a) * 6, p.y - r * 0.4 + Math.sin(a) * 6);
-    }
-    ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x, p.y - r * 0.4, 4, 0, Math.PI * 2); ctx.fill();
-  } else {
-    // Rambutan: badan merah + rambut-rambut pendek.
-    ctx.fillStyle = '#d43d2a';
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#e86a4a';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + 0.3;
-      ctx.beginPath();
-      ctx.moveTo(p.x + Math.cos(a) * r * 0.7, p.y + Math.sin(a) * r * 0.7);
-      ctx.lineTo(p.x + Math.cos(a) * (r + 5), p.y + Math.sin(a) * (r + 5));
-      ctx.stroke();
-    }
+  // Duri segitiga mengelilingi badan, lalu badan kuning + bayangan.
+  ctx.fillStyle = '#b8a13a';
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + p.x * 0.01;
+    const tip = a + 0.13;
+    const x1 = p.x + Math.cos(a) * r;
+    const y1 = p.y + Math.sin(a) * r;
+    const x2 = p.x + Math.cos(a + 0.26) * r;
+    const y2 = p.y + Math.sin(a + 0.26) * r;
+    const xm = p.x + Math.cos(tip) * (r + 8);
+    const ym = p.y + Math.sin(tip) * (r + 8);
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(xm, ym);
+    ctx.lineTo(x2, y2);
   }
+  ctx.fill();
+  ctx.fillStyle = '#c9a227';
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8f7a1e';
+  ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.3, r * 0.4, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawManggis(ctx, p) {
+  const r = p.radius;
+  ctx.fillStyle = '#6b2d5b';
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8a3f74';
+  ctx.beginPath(); ctx.arc(p.x - r * 0.3, p.y - r * 0.35, r * 0.45, 0, Math.PI * 2); ctx.fill();
+  // Mahkota hijau khas manggis di atas buah.
+  ctx.fillStyle = '#4e7a35';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+    ctx.moveTo(p.x, p.y - r * 0.4);
+    ctx.lineTo(p.x + Math.cos(a) * 6, p.y - r * 0.4 + Math.sin(a) * 6);
+  }
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y - r * 0.4, 4, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawRambutan(ctx, p) {
+  const r = p.radius;
+  ctx.fillStyle = '#d43d2a';
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  // Rambut-rambut pendek mengelilingi badan.
+  ctx.strokeStyle = '#e86a4a';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.3;
+    ctx.beginPath();
+    ctx.moveTo(p.x + Math.cos(a) * r * 0.7, p.y + Math.sin(a) * r * 0.7);
+    ctx.lineTo(p.x + Math.cos(a) * (r + 5), p.y + Math.sin(a) * (r + 5));
+    ctx.stroke();
+  }
+}
+
+function drawFruit(ctx, p) {
+  if (p.fruit === 'durian') drawDurian(ctx, p);
+  else if (p.fruit === 'manggis') drawManggis(ctx, p);
+  else drawRambutan(ctx, p);
 }
 
 function drawBarrel(ctx, p) {

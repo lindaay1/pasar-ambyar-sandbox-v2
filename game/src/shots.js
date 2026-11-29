@@ -12,31 +12,32 @@ import { triggerQuake, triggerWind } from './physics.js';
 export function buildTower(world, braced = true) {
   const g = world.groundY;
   const cx = world.width / 2;
+  const beam = (x1, y1, x2, y2) => makeBeam(world, x1, y1, x2, y2);
   // Fondasi: dua peti + satu tong pemberat di tengah.
   makeCrate(world, cx - 120, g - 28, 56);
   makeCrate(world, cx + 120, g - 28, 56);
   makeBarrel(world, cx, g - 30);
   // Lantai 1: balok mendatar + tiang miring + balok atas; silang (X)
   // supaya trapesium tidak melipat saat diguncang.
-  makeBeam(world, cx - 148, g - 56, cx + 148, g - 56);
-  makeBeam(world, cx - 148, g - 56, cx - 78, g - 175);
-  makeBeam(world, cx + 148, g - 56, cx + 78, g - 175);
-  makeBeam(world, cx - 78, g - 175, cx + 78, g - 175);
+  beam(cx - 148, g - 56, cx + 148, g - 56);
+  beam(cx - 148, g - 56, cx - 78, g - 175);
+  beam(cx + 148, g - 56, cx + 78, g - 175);
+  beam(cx - 78, g - 175, cx + 78, g - 175);
   if (braced) {
-    makeBeam(world, cx - 148, g - 56, cx + 78, g - 175);
-    makeBeam(world, cx + 148, g - 56, cx - 78, g - 175);
+    beam(cx - 148, g - 56, cx + 78, g - 175);
+    beam(cx + 148, g - 56, cx - 78, g - 175);
   }
   // Lantai 2: segitiga kedua + silang.
-  makeBeam(world, cx - 78, g - 175, cx - 36, g - 285);
-  makeBeam(world, cx + 78, g - 175, cx + 36, g - 285);
-  makeBeam(world, cx - 36, g - 285, cx + 36, g - 285);
+  beam(cx - 78, g - 175, cx - 36, g - 285);
+  beam(cx + 78, g - 175, cx + 36, g - 285);
+  beam(cx - 36, g - 285, cx + 36, g - 285);
   if (braced) {
-    makeBeam(world, cx - 78, g - 175, cx + 36, g - 285);
-    makeBeam(world, cx + 78, g - 175, cx - 36, g - 285);
+    beam(cx - 78, g - 175, cx + 36, g - 285);
+    beam(cx + 78, g - 175, cx - 36, g - 285);
   }
   // Lantai 3: puncak runcing + tali penahan ke lantai 1.
-  makeBeam(world, cx - 36, g - 285, cx, g - 370);
-  makeBeam(world, cx + 36, g - 285, cx, g - 370);
+  beam(cx - 36, g - 285, cx, g - 370);
+  beam(cx + 36, g - 285, cx, g - 370);
   makeRope(world, cx - 148, g - 56, cx - 36, g - 285);
   // Buah: durian terjepit di antara dua bambu puncak, manggis &
   // rambutan bertengger di balok datar lantai 2, peti di samping.
@@ -78,12 +79,13 @@ export function buildResult(world) {
   buildTower(world);
   const g = world.groundY;
   const cx = world.width / 2;
+  const beam = (x1, y1, x2, y2) => makeBeam(world, x1, y1, x2, y2);
   // Tingkat ekstra: segitiga kecil di atas puncak + silang ke lantai 2.
-  makeBeam(world, cx, g - 370, cx - 18, g - 445);
-  makeBeam(world, cx, g - 370, cx + 18, g - 445);
-  makeBeam(world, cx - 18, g - 445, cx + 18, g - 445);
-  makeBeam(world, cx - 36, g - 285, cx + 18, g - 445);
-  makeBeam(world, cx + 36, g - 285, cx - 18, g - 445);
+  beam(cx, g - 370, cx - 18, g - 445);
+  beam(cx, g - 370, cx + 18, g - 445);
+  beam(cx - 18, g - 445, cx + 18, g - 445);
+  beam(cx - 36, g - 285, cx + 18, g - 445);
+  beam(cx + 36, g - 285, cx - 18, g - 445);
   makeFruit(world, cx, g - 470, 'manggis');
   // Buah & peti di tanah kiri-kanan sebagai "hasil panen".
   makeFruit(world, cx - 260, g - 30, 'durian');

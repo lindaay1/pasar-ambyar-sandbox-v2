@@ -90,32 +90,32 @@ function advancePoints(world, dt) {
 // Tarik tiap pengikat kembali ke panjang istirahatnya; yang melar
 // melewati batas patahnya putus (dengan efek 'snap').
 function relaxLinks(world) {
-  for (const s of world.sticks) {
-    if (s.broken) continue;
-    const dx = s.b.x - s.a.x;
-    const dy = s.b.y - s.a.y;
+  for (const link of world.sticks) {
+    if (link.broken) continue;
+    const dx = link.b.x - link.a.x;
+    const dy = link.b.y - link.a.y;
     const dist = Math.hypot(dx, dy) || 0.0001;
-    if (s.breakAt > 0 && dist > s.rest * s.breakAt) {
-      s.broken = true;
+    if (link.breakAt > 0 && dist > link.rest * link.breakAt) {
+      link.broken = true;
       world.impacts.push({
-        x: (s.a.x + s.b.x) / 2,
-        y: (s.a.y + s.b.y) / 2,
+        x: (link.a.x + link.b.x) / 2,
+        y: (link.a.y + link.b.y) / 2,
         power: 1, kind: 'snap',
       });
       continue;
     }
-    const wA = s.a.invMass;
-    const wB = s.b.invMass;
-    const wSum = wA + wB;
-    if (wSum === 0) continue;
-    const k = s.stiffness * 0.5;
-    const adjust = (dist - s.rest) / dist;
-    const ox = dx * adjust * k;
-    const oy = dy * adjust * k;
-    s.a.x += ox * (wA / wSum);
-    s.a.y += oy * (wA / wSum);
-    s.b.x -= ox * (wB / wSum);
-    s.b.y -= oy * (wB / wSum);
+    const wa = link.a.invMass;
+    const wb = link.b.invMass;
+    const wTot = wa + wb;
+    if (wTot === 0) continue;
+    const k = link.stiffness * 0.5;
+    const stretch = (dist - link.rest) / dist;
+    const ox = dx * stretch * k;
+    const oy = dy * stretch * k;
+    link.a.x += ox * (wa / wTot);
+    link.a.y += oy * (wa / wTot);
+    link.b.x -= ox * (wb / wTot);
+    link.b.y -= oy * (wb / wTot);
   }
 }
 
@@ -124,28 +124,28 @@ function relaxLinks(world) {
 function separateBodies(world) {
   const pts = world.points;
   for (let i = 0; i < pts.length; i++) {
-    const a = pts[i];
-    const ra = a.radius > 0 ? a.radius : 4;
+    const first = pts[i];
+    const r1 = first.radius > 0 ? first.radius : 4;
     for (let j = i + 1; j < pts.length; j++) {
-      const b = pts[j];
-      const rb = b.radius > 0 ? b.radius : 4;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const min = ra + rb;
+      const second = pts[j];
+      const r2 = second.radius > 0 ? second.radius : 4;
+      const dx = second.x - first.x;
+      const dy = second.y - first.y;
+      const min = r1 + r2;
       const d2 = dx * dx + dy * dy;
       if (d2 >= min * min || d2 === 0) continue;
       const d = Math.sqrt(d2);
       const overlap = (min - d) / d;
-      const wA = a.invMass;
-      const wB = b.invMass;
-      const wSum = wA + wB;
-      if (wSum === 0) continue;
+      const wa = first.invMass;
+      const wb = second.invMass;
+      const wTot = wa + wb;
+      if (wTot === 0) continue;
       const ox = dx * overlap * 0.5;
       const oy = dy * overlap * 0.5;
-      a.x -= ox * (wA / wSum) * 2;
-      a.y -= oy * (wA / wSum) * 2;
-      b.x += ox * (wB / wSum) * 2;
-      b.y += oy * (wB / wSum) * 2;
+      first.x -= ox * (wa / wTot) * 2;
+      first.y -= oy * (wa / wTot) * 2;
+      second.x += ox * (wb / wTot) * 2;
+      second.y += oy * (wb / wTot) * 2;
     }
   }
 }
@@ -153,40 +153,40 @@ function separateBodies(world) {
 // Buah/tong (lingkaran) harus bertumpu pada ruas bambu/peti (segmen),
 // bukan cuma pada ujungnya — kalau tidak, buah jatuh menembus bambu.
 function restOnBeams(world) {
-  for (const p of world.points) {
-    if (p.radius <= 0) continue;
-    for (const s of world.sticks) {
-      if (s.broken) continue;
-      const ax = s.a.x, ay = s.a.y;
-      const bx = s.b.x, by = s.b.y;
+  for (const ball of world.points) {
+    if (ball.radius <= 0) continue;
+    for (const link of world.sticks) {
+      if (link.broken) continue;
+      const ax = link.a.x, ay = link.a.y;
+      const bx = link.b.x, by = link.b.y;
       const dx = bx - ax, dy = by - ay;
       const len2 = dx * dx + dy * dy;
       if (len2 === 0) continue;
-      let t = ((p.x - ax) * dx + (p.y - ay) * dy) / len2;
+      let t = ((ball.x - ax) * dx + (ball.y - ay) * dy) / len2;
       t = Math.max(0, Math.min(1, t));
       const cx = ax + dx * t;
       const cy = ay + dy * t;
-      let nx = p.x - cx;
-      let ny = p.y - cy;
+      let nx = ball.x - cx;
+      let ny = ball.y - cy;
       const d = Math.hypot(nx, ny);
-      if (d >= p.radius || d === 0) continue;
+      if (d >= ball.radius || d === 0) continue;
       nx /= d;
       ny /= d;
-      const pen = p.radius - d;
-      const wP = p.invMass;
-      const wA = s.a.invMass;
-      const wB = s.b.invMass;
+      const pen = ball.radius - d;
+      const wBall = ball.invMass;
+      const wA = link.a.invMass;
+      const wB = link.b.invMass;
       const wSeg = (wA + wB) / 2;
-      const wSum = wP + wSeg;
+      const wSum = wBall + wSeg;
       if (wSum === 0) continue;
-      p.x += nx * pen * (wP / wSum);
-      p.y += ny * pen * (wP / wSum);
+      ball.x += nx * pen * (wBall / wSum);
+      ball.y += ny * pen * (wBall / wSum);
       const push = pen * (wSeg / wSum);
       const tot = wA + wB || 1;
-      s.a.x -= nx * push * (wA / tot);
-      s.a.y -= ny * push * (wA / tot);
-      s.b.x -= nx * push * (wB / tot);
-      s.b.y -= ny * push * (wB / tot);
+      link.a.x -= nx * push * (wA / tot);
+      link.a.y -= ny * push * (wA / tot);
+      link.b.x -= nx * push * (wB / tot);
+      link.b.y -= ny * push * (wB / tot);
     }
   }
 }
