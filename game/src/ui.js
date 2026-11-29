@@ -1,5 +1,6 @@
 // ui.js — Toolbar & HUD Pasar Ambyar (DOM di atas canvas).
 // Toolbar bawah: 9 alat + tombol aksi (Gempa, Angin, Contoh, Bersihkan).
+// Semua teks antarmuka berbahasa Indonesia — pasar sore yang ramah.
 // HUD atas: tinggi menara, jumlah bagian, status kokoh, daftar tantangan,
 // banner pesan tengah layar, dan panel bantuan.
 
@@ -111,8 +112,11 @@ function refreshMeters(state) {
 function refreshChallengeList(state) {
   const list = document.getElementById('challenge-list');
   if (!list) return;
-  list.innerHTML = state.challenges.map((challenge) =>
-    `<li class="${challenge.done ? 'done' : ''}">${challenge.done ? '✅' : '⬜'} ${challenge.text}</li>`).join('');
+  list.innerHTML = state.challenges.map((challenge) => {
+    const mark = challenge.done ? '✅' : '⬜';
+    const cls = challenge.done ? 'done' : '';
+    return `<li class="${cls}">${mark} ${challenge.text}</li>`;
+  }).join('');
 }
 
 function refreshBanner(state) {

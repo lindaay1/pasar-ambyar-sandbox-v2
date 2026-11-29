@@ -1,5 +1,6 @@
 // main.js — Pintu masuk Pasar Ambyar.
 // Loop: langkah fisika (timestep tetap) → skor/tantangan → gambar.
+// Menara dihitung dari butir tertinggi — makin tinggi makin besar skor.
 // Juga: pratinjau seretan, deteksi buah jatuh dari ketinggian, tombol
 // aksi, dan adegan ?shot= untuk screenshot (builder yang sama dengan
 // tombol "Contoh" di dalam game).
@@ -89,7 +90,12 @@ const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
 // Hitungan bagian untuk HUD (sesuai builder di shots.js).
 function partsForShot(name) {
-  const counts = { tower: 21, cart: 9, collapse: 23, result: 31 };
+  const counts = {
+    tower: 21,
+    cart: 9,
+    collapse: 23,
+    result: 31,
+  };
   return counts[name] ?? 14;
 }
 
@@ -171,7 +177,12 @@ function frame(now) {
     ? Math.sin(world.quakePhase * 40) * world.quake * 7
     : 0;
   ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
-  const view = { w: LOGICAL_W, h: LOGICAL_H, groundY: GROUND_Y, shakeX };
+  const view = {
+    w: LOGICAL_W,
+    h: LOGICAL_H,
+    groundY: GROUND_Y,
+    shakeX,
+  };
   drawScene(ctx, world, view, state.fx);
   drawPreview(ctx);
   refreshUI(ui, state, input);
